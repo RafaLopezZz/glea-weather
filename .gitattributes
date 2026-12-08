@@ -17,3 +17,4 @@ docs/history/HISTORICAL-*.md eol=lf
 # Binary artifacts: never convert.
 *.joblib binary
 *.png binary
+analysis/reports/figures/story/index.json eol=lf
