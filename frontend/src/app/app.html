@@ -1,0 +1,35 @@
+<a class="skip-link" href="#content">Saltar al contenido</a>
+<div class="notice-strip"><div class="notice-inner"><span class="demo-banner" role="note">{{ config.mode === 'mock' ? 'Datos simulados · No es un pronóstico en directo' : 'Modo HTTP · Evaluación retrospectiva · No es un pronóstico en directo' }}</span><span class="phase-label">VISOR · FASE 01</span></div></div>
+<header class="site-header">
+  <div class="identity-row">
+    <a class="brand" href="./" aria-label="Glea Weather, inicio"><img src="isotipo-gleaweather.png" width="52" height="35" alt=""><span><strong>Glea Weather</strong><span>Visor de evaluación retrospectiva meteorológica</span></span></a>
+    <div class="station-context"><span>Estación<strong>AEMET 7211B</strong></span><span>Horizonte<strong>+1 día</strong></span></div>
+  </div>
+  <nav aria-label="Principal">
+    <button (click)="view.set('predictions')" [class.active]="view() === 'predictions'" [attr.aria-current]="view() === 'predictions' ? 'page' : null">Predicciones</button>
+    <button (click)="view.set('evaluation')" [class.active]="view() === 'evaluation'" [attr.aria-current]="view() === 'evaluation' ? 'page' : null">Evaluación</button>
+  </nav>
+</header>
+<div class="main-shell">
+  <main id="content">
+    <div class="page-heading"><div><h1>{{ view() === 'predictions' ? 'Predicciones' : 'Evaluación' }}</h1><p>{{ view() === 'predictions' ? 'Observado y predicho por fecha objetivo. Explora el detalle de cada día.' : 'Comparación de modelos sobre la partición completa, con sus denominadores.' }}</p></div><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
+    <section class="context-bar" aria-label="Contexto del experimento">
+      <label><span id="run-label">Ejecución</span><select aria-labelledby="run-label" [value]="context().runId" (change)="change($event, 'runId')" [disabled]="state() === 'loading' || !runs().length">@for (run of runs(); track run.runId) {<option [value]="run.runId">{{run.label}}</option>}</select></label>
+      <label><span id="split-label">Partición</span><select aria-labelledby="split-label" [value]="context().split" (change)="change($event, 'split')"><option value="test">Test reservado</option><option value="validation">Validación</option></select></label>
+      <label><span id="variable-label">Variable</span><select aria-labelledby="variable-label" [value]="context().variable" (change)="change($event, 'variable')"><option value="tmax">Tmax · Máxima</option><option value="tmin">Tmin · Mínima</option></select></label>
+    </section>
+    <div class="run-caption">RUN <code>{{context().runId || '—'}}</code><span>Temperaturas en °C · Fechas objetivo</span></div>
+    <section [attr.aria-busy]="state() === 'loading'" aria-label="Resultados">
+      @switch (state()) {
+        @case ('loading') {<div class="state-panel" role="status"><span class="loader" aria-hidden="true"></span><h2>Cargando experimento…</h2><p>Preparando predicciones y evaluación.</p></div>}
+        @case ('error') {<div class="state-panel" role="alert"><h2>No se pudieron cargar los datos</h2><p>Comprueba la conexión y la configuración del origen. No se mostrarán datos de respaldo.</p><button class="primary" (click)="load()">Reintentar</button></div>}
+        @case ('empty') {<div class="state-panel" role="status"><h2>No hay ejecuciones disponibles</h2><p>No se han encontrado datos para este contexto.</p></div>}
+        @case ('ready') {
+          @if (view() === 'predictions') { @if (predictions(); as result) {<gw-predictions [data]="result" />} }
+          @else { @if (evaluation(); as result) {<gw-evaluation [data]="result" />} }
+        }
+      }
+    </section>
+    <footer class="page-footer"><span>Glea Weather · Una estación y un horizonte. No extrapolar a otras ubicaciones o plazos.</span><span>7211B / +1 DÍA / V1</span></footer>
+  </main>
+</div>

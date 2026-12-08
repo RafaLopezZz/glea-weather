@@ -1,0 +1,60 @@
+# Glea Weather — phase 1 viewer
+
+Standalone Angular demo for AEMET 7211B, +1 day, Tmin/Tmax. Requires only Node.js and npm; it does not start Java, Python, a database or the acquisition pipeline. All demo results are simulated and labeled **Datos simulados · No es un pronóstico en directo**.
+
+## Start locally
+
+Use Node.js 24.x ≥24.15 (tested with 24.16) and the committed `package-lock.json`. Run inside `frontend/`:
+
+```sh
+npm ci
+npm start
+```
+
+Open `http://127.0.0.1:4200`. On Windows PowerShell with a restrictive execution policy, use `npm.cmd` instead of `npm`. Nothing is installed globally.
+
+Predictions includes an observed/predicted plot, period/model filters, keyboard-selectable daily details and a horizontally scrollable semantic table. Evaluation includes M0/M1/M2 MAE, RMSE and N, plus availability and paired ΔMAE over the complete partition. A zero delta is not a missing comparison.
+
+## Switch to the future HTTP API
+
+Edit `public/config.json` before serving/building (or `dist/viewer/browser/config.json` after building):
+
+```json
+{"mode":"http","apiBaseUrl":"http://localhost:8080/api/v1"}
+```
+
+Reload. The URL may also be a same-origin path such as `/api/v1`. It must include the version prefix. Use `"mode":"mock"` to restore the demo. This is public configuration, **never a place for secrets**. Configuration is fetched with `no-store`; invalid or missing configuration fails visibly, not silently into mock mode.
+
+HTTP mode uses only the three proposed reads in [`../docs/viewer/openapi-v1.json`](../docs/viewer/openapi-v1.json). Both adapters implement `ViewerData`; components never fetch API data directly. Incoming bodies are validated against the shared schemas and execution context. No automatic retries or simulated fallback occur. A failed request has an explicit manual retry action. Both predictions and evaluation are needed to load an experiment in this initial viewer.
+
+Configure the future server's CORS for the viewer origin (or use a same-origin reverse proxy). There is no backend endpoint implementation, credential handling or production deployment in this phase.
+
+## Verify
+
+```sh
+npm run test:contract
+npm test
+npm run build
+npm run test:e2e
+```
+
+E2E requires a local Playwright Chromium binary. If none is installed, install the browser locally with `npx playwright install chromium` (an additional download). An already installed compatible binary can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. No global CLI is required.
+
+Tests cover shared adapter types/values, invalid HTTP bodies and context, HTTP errors without fallback, empty responses, missing observations, invalid and zero comparisons, complete-partition evaluation, date/model filters, loading/retry, keyboard selection and no page-level horizontal overflow at 1440×1000 and 390×844. The E2E suite starts an actual local Node HTTP mock API and verifies all three request routes and their parameters. Test artifacts go to the OS temporary directory, not the worktree. Mobile checks use Chromium viewport/touch emulation, not real phone hardware.
+
+Build output: `dist/viewer/browser/`. Angular reports CommonJS optimization warnings for Ajv and ajv-formats; validation is retained intentionally. In development, it also warns that the supplied original isotipo is oversized for its rendered dimensions (the 499 KB original is preserved without transformation). No UI, chart, icon or font dependency is used. System fonts and SVG keep the demo self-contained.
+
+## Files and integration boundary
+
+| Location | Role |
+|---|---|
+| `src/app/app.*` | Experiment context, loading/error/empty states, view navigation |
+| `src/app/predictions.*`, `evaluation.*` | Presentational views; no data transport |
+| `src/app/data/` | Shared types, mock/HTTP adapters and contract validation |
+| `public/config.json` | Runtime data source and API base URL |
+| `../docs/viewer/` | Proposed OpenAPI, validated fixture, semantics and export checklist |
+| `tests/`, `src/**/*.spec.ts` | Contract, adapter and browser checks |
+
+Direct Stitch access was unavailable. The design references in `../stitch_glea_weather_wireframes/` and `../glea-weather-diseno/` became available during implementation and were used for the header/tabs, slate/orange palette, differentiated chart lines/markers, MAE bars and paired delta summary. `public/isotipo-gleaweather.png` is an unmodified copy of the supplied original, displayed without cropping or distortion. The source reference files are untouched. System font fallbacks replace the reference's remotely hosted fonts so the demo has no font/CDN dependency. Nothing has been published.
+
+Pending backend work: implement and agree the proposed API, export real predictions and paired metrics from Python, confirm temporal/model semantics, and configure hosting/CORS. See the [confirmation checklist](../docs/viewer/README.md#confirm-with-the-python-export-and-spring-boot-implementation). No existing backend, notebook or pipeline file is modified.

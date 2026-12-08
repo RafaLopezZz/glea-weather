@@ -1,0 +1,31 @@
+{
+  "name": "glea-weather-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "ng serve --host 127.0.0.1",
+    "build": "ng build",
+    "test": "ng test --watch=false",
+    "test:contract": "node --test tests/contract.test.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "ajv": "8.20.0",
+    "ajv-formats": "^3.0.1",
+    "rxjs": "~7.8.2",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.2",
+    "@playwright/test": "1.65.2",
+    "jsdom": "^31.0.1",
+    "typescript": "~6.0.0",
+    "vitest": "^4.0.8"
+  }
+}

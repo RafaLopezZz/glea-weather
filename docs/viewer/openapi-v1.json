@@ -1,0 +1,815 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Glea Weather Viewer API (proposed)",
+    "version": "1.0.0",
+    "description": "Retrospective viewer. Proposed contract, not an implemented Spring Boot API. Temperatures and errors are in degrees Celsius. Period boundaries are inclusive target dates."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080/api/v1"
+    }
+  ],
+  "paths": {
+    "/runs": {
+      "get": {
+        "operationId": "listRuns",
+        "summary": "listRuns",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/stationId"
+          },
+          {
+            "$ref": "#/components/parameters/horizonDays"
+          },
+          {
+            "$ref": "#/components/parameters/split"
+          },
+          {
+            "$ref": "#/components/parameters/variable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read; empty collections are allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Runs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid context",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown run or unavailable split",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{runId}/predictions": {
+      "get": {
+        "operationId": "getPredictions",
+        "summary": "getPredictions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/runId"
+          },
+          {
+            "$ref": "#/components/parameters/stationId"
+          },
+          {
+            "$ref": "#/components/parameters/horizonDays"
+          },
+          {
+            "$ref": "#/components/parameters/split"
+          },
+          {
+            "$ref": "#/components/parameters/variable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read; empty collections are allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Predictions"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid context",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown run or unavailable split",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/runs/{runId}/evaluation": {
+      "get": {
+        "operationId": "getEvaluation",
+        "summary": "getEvaluation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/runId"
+          },
+          {
+            "$ref": "#/components/parameters/stationId"
+          },
+          {
+            "$ref": "#/components/parameters/horizonDays"
+          },
+          {
+            "$ref": "#/components/parameters/split"
+          },
+          {
+            "$ref": "#/components/parameters/variable"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful read; empty collections are allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Evaluation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid context",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown run or unavailable split",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "stationId": {
+        "name": "stationId",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "const": "7211B",
+          "type": "string"
+        }
+      },
+      "horizonDays": {
+        "name": "horizonDays",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "const": 1,
+          "type": "integer"
+        }
+      },
+      "split": {
+        "name": "split",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "validation",
+            "test"
+          ]
+        }
+      },
+      "variable": {
+        "name": "variable",
+        "in": "query",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "tmin",
+            "tmax"
+          ]
+        }
+      },
+      "runId": {
+        "name": "runId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "schemas": {
+      "Context": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runId",
+          "stationId",
+          "horizonDays",
+          "split",
+          "variable"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "stationId": {
+            "const": "7211B",
+            "type": "string"
+          },
+          "horizonDays": {
+            "const": 1,
+            "type": "integer"
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "validation",
+              "test"
+            ],
+            "description": "Partition selected by target date. No client-side re-splitting."
+          },
+          "variable": {
+            "type": "string",
+            "enum": [
+              "tmin",
+              "tmax"
+            ]
+          }
+        }
+      },
+      "Period": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "description": "Full partition bounds, inclusive ISO target dates, even if predictions or observations are absent. from must not exceed to."
+      },
+      "Run": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runId",
+          "label",
+          "createdAt",
+          "stationId",
+          "horizonDays",
+          "splits",
+          "variables"
+        ],
+        "properties": {
+          "runId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "stationId": {
+            "const": "7211B",
+            "type": "string"
+          },
+          "horizonDays": {
+            "const": 1,
+            "type": "integer"
+          },
+          "splits": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "validation",
+                "test"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "tmin",
+                "tmax"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        }
+      },
+      "Runs": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "runs"
+        ],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "targetDate",
+          "observedC",
+          "predictions"
+        ],
+        "properties": {
+          "targetDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "observedC": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Observed temperature in degrees Celsius, or null when absent. Zero is a valid observation."
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "predictedC"
+              ],
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "enum": [
+                    "M0",
+                    "M1",
+                    "M2"
+                  ]
+                },
+                "predictedC": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "allOf": [
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M0"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M1"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M2"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ],
+            "description": "Exactly one entry for M0, M1 and M2. A missing model prediction is represented by predictedC=null, not zero."
+          }
+        }
+      },
+      "Predictions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context",
+          "period",
+          "points"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Point"
+            }
+          }
+        }
+      },
+      "Metric": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "available",
+              "n",
+              "maeC",
+              "rmseC"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "available": {
+                "const": true,
+                "type": "boolean"
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "maeC": {
+                "type": "number",
+                "minimum": 0
+              },
+              "rmseC": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "available",
+              "n",
+              "maeC",
+              "rmseC"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "available": {
+                "const": false,
+                "type": "boolean"
+              },
+              "n": {
+                "const": 0,
+                "type": "integer"
+              },
+              "maeC": {
+                "type": "null"
+              },
+              "rmseC": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "Comparison": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "referenceModel",
+              "available",
+              "n",
+              "modelMaeC",
+              "referenceMaeC",
+              "deltaMaeC",
+              "reason"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "referenceModel": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "available": {
+                "const": true,
+                "type": "boolean"
+              },
+              "n": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "modelMaeC": {
+                "type": "number",
+                "minimum": 0
+              },
+              "referenceMaeC": {
+                "type": "number",
+                "minimum": 0
+              },
+              "deltaMaeC": {
+                "type": "number"
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "referenceModel",
+              "available",
+              "n",
+              "modelMaeC",
+              "referenceMaeC",
+              "deltaMaeC",
+              "reason"
+            ],
+            "properties": {
+              "model": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "referenceModel": {
+                "type": "string",
+                "enum": [
+                  "M0",
+                  "M1",
+                  "M2"
+                ]
+              },
+              "available": {
+                "const": false,
+                "type": "boolean"
+              },
+              "n": {
+                "const": 0,
+                "type": "integer"
+              },
+              "modelMaeC": {
+                "type": "null"
+              },
+              "referenceMaeC": {
+                "type": "null"
+              },
+              "deltaMaeC": {
+                "type": "null"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "model_unavailable",
+                  "reference_unavailable",
+                  "no_common_observations"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "Evaluation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context",
+          "period",
+          "models",
+          "comparisons"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Metric"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "allOf": [
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M0"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M1"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              },
+              {
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "model": {
+                      "const": "M2"
+                    }
+                  },
+                  "required": [
+                    "model"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            ],
+            "description": "Metrics for each model over all its observed/predicted pairs in the full partition. N may differ by model."
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Comparison"
+            },
+            "description": "Pairwise metrics recomputed on the intersection of target dates with observation and both predictions. deltaMaeC=modelMaeC-referenceMaeC. Unavailable references never become zero."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "status",
+          "detail"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

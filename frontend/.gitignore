@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.angular/
+test-results/
+playwright-report/
+# The repository ignores data/ globally; this directory contains application source.
+!src/app/data/
+!src/app/data/**

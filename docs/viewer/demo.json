@@ -1,0 +1,1325 @@
+{
+  "runs": {
+    "runs": [
+      {
+        "runId": "demo-2025-01",
+        "label": "Experimento de demostración",
+        "createdAt": "2025-03-01T10:00:00Z",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "splits": [
+          "validation",
+          "test"
+        ],
+        "variables": [
+          "tmin",
+          "tmax"
+        ]
+      }
+    ]
+  },
+  "predictions": [
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "test",
+        "variable": "tmin"
+      },
+      "period": {
+        "from": "2025-01-01",
+        "to": "2025-01-14"
+      },
+      "points": [
+        {
+          "targetDate": "2025-01-01",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 3
+            },
+            {
+              "model": "M2",
+              "predictedC": 3
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-02",
+          "observedC": 4,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 2
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 3
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-03",
+          "observedC": 6,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 8
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-04",
+          "observedC": 5,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 3
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-05",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 2
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-06",
+          "observedC": 2,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 0
+            },
+            {
+              "model": "M1",
+              "predictedC": 3
+            },
+            {
+              "model": "M2",
+              "predictedC": 1
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-07",
+          "observedC": 4,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 6
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 4
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-08",
+          "observedC": 7,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 8
+            },
+            {
+              "model": "M2",
+              "predictedC": 6
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-09",
+          "observedC": 6,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 8
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-10",
+          "observedC": 5,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 3
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-11",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 2
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-12",
+          "observedC": 1,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": -1
+            },
+            {
+              "model": "M1",
+              "predictedC": 2
+            },
+            {
+              "model": "M2",
+              "predictedC": 0
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-13",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 6
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 4
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-14",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 4
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "test",
+        "variable": "tmax"
+      },
+      "period": {
+        "from": "2025-01-01",
+        "to": "2025-01-14"
+      },
+      "points": [
+        {
+          "targetDate": "2025-01-01",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 15
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-02",
+          "observedC": 16,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 14
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-03",
+          "observedC": 18,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 20
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-04",
+          "observedC": 17,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 15
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-05",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-06",
+          "observedC": 14,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 12
+            },
+            {
+              "model": "M1",
+              "predictedC": 15
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-07",
+          "observedC": 16,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 18
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-08",
+          "observedC": 19,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 20
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-09",
+          "observedC": 18,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 20
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-10",
+          "observedC": 17,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 15
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-11",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-12",
+          "observedC": 13,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 11
+            },
+            {
+              "model": "M1",
+              "predictedC": 14
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-13",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 18
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2025-01-14",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 16
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "validation",
+        "variable": "tmin"
+      },
+      "period": {
+        "from": "2024-12-01",
+        "to": "2024-12-14"
+      },
+      "points": [
+        {
+          "targetDate": "2024-12-01",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 3
+            },
+            {
+              "model": "M2",
+              "predictedC": 3
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-02",
+          "observedC": 4,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 2
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 3
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-03",
+          "observedC": 6,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 8
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-04",
+          "observedC": 5,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 3
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-05",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 2
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-06",
+          "observedC": 2,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 0
+            },
+            {
+              "model": "M1",
+              "predictedC": 3
+            },
+            {
+              "model": "M2",
+              "predictedC": 1
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-07",
+          "observedC": 4,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 6
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 4
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-08",
+          "observedC": 7,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 8
+            },
+            {
+              "model": "M2",
+              "predictedC": 6
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-09",
+          "observedC": 6,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 8
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-10",
+          "observedC": 5,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 3
+            },
+            {
+              "model": "M1",
+              "predictedC": 5
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-11",
+          "observedC": 3,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 5
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 2
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-12",
+          "observedC": 1,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": -1
+            },
+            {
+              "model": "M1",
+              "predictedC": 2
+            },
+            {
+              "model": "M2",
+              "predictedC": 0
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-13",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 6
+            },
+            {
+              "model": "M1",
+              "predictedC": 4
+            },
+            {
+              "model": "M2",
+              "predictedC": 4
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-14",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 4
+            },
+            {
+              "model": "M1",
+              "predictedC": 7
+            },
+            {
+              "model": "M2",
+              "predictedC": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "validation",
+        "variable": "tmax"
+      },
+      "period": {
+        "from": "2024-12-01",
+        "to": "2024-12-14"
+      },
+      "points": [
+        {
+          "targetDate": "2024-12-01",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 15
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-02",
+          "observedC": 16,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 14
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-03",
+          "observedC": 18,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 20
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-04",
+          "observedC": 17,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 15
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-05",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-06",
+          "observedC": 14,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 12
+            },
+            {
+              "model": "M1",
+              "predictedC": 15
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-07",
+          "observedC": 16,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 18
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-08",
+          "observedC": 19,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 20
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-09",
+          "observedC": 18,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 20
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-10",
+          "observedC": 17,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 15
+            },
+            {
+              "model": "M1",
+              "predictedC": 17
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-11",
+          "observedC": 15,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 17
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-12",
+          "observedC": 13,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 11
+            },
+            {
+              "model": "M1",
+              "predictedC": 14
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-13",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 18
+            },
+            {
+              "model": "M1",
+              "predictedC": 16
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        },
+        {
+          "targetDate": "2024-12-14",
+          "observedC": null,
+          "predictions": [
+            {
+              "model": "M0",
+              "predictedC": 16
+            },
+            {
+              "model": "M1",
+              "predictedC": 19
+            },
+            {
+              "model": "M2",
+              "predictedC": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evaluations": [
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "test",
+        "variable": "tmin"
+      },
+      "period": {
+        "from": "2025-01-01",
+        "to": "2025-01-14"
+      },
+      "models": [
+        {
+          "model": "M0",
+          "available": true,
+          "n": 12,
+          "maeC": 2,
+          "rmseC": 2
+        },
+        {
+          "model": "M1",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        },
+        {
+          "model": "M2",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        }
+      ],
+      "comparisons": [
+        {
+          "model": "M1",
+          "referenceModel": "M0",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 2,
+          "deltaMaeC": -1.3333333333,
+          "reason": null
+        },
+        {
+          "model": "M2",
+          "referenceModel": "M1",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 0.6666666667,
+          "deltaMaeC": 0,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "test",
+        "variable": "tmax"
+      },
+      "period": {
+        "from": "2025-01-01",
+        "to": "2025-01-14"
+      },
+      "models": [
+        {
+          "model": "M0",
+          "available": true,
+          "n": 12,
+          "maeC": 2,
+          "rmseC": 2
+        },
+        {
+          "model": "M1",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        },
+        {
+          "model": "M2",
+          "available": false,
+          "n": 0,
+          "maeC": null,
+          "rmseC": null
+        }
+      ],
+      "comparisons": [
+        {
+          "model": "M1",
+          "referenceModel": "M0",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 2,
+          "deltaMaeC": -1.3333333333,
+          "reason": null
+        },
+        {
+          "model": "M2",
+          "referenceModel": "M1",
+          "available": false,
+          "n": 0,
+          "modelMaeC": null,
+          "referenceMaeC": null,
+          "deltaMaeC": null,
+          "reason": "model_unavailable"
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "validation",
+        "variable": "tmin"
+      },
+      "period": {
+        "from": "2024-12-01",
+        "to": "2024-12-14"
+      },
+      "models": [
+        {
+          "model": "M0",
+          "available": true,
+          "n": 12,
+          "maeC": 2,
+          "rmseC": 2
+        },
+        {
+          "model": "M1",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        },
+        {
+          "model": "M2",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        }
+      ],
+      "comparisons": [
+        {
+          "model": "M1",
+          "referenceModel": "M0",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 2,
+          "deltaMaeC": -1.3333333333,
+          "reason": null
+        },
+        {
+          "model": "M2",
+          "referenceModel": "M1",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 0.6666666667,
+          "deltaMaeC": 0,
+          "reason": null
+        }
+      ]
+    },
+    {
+      "context": {
+        "runId": "demo-2025-01",
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "split": "validation",
+        "variable": "tmax"
+      },
+      "period": {
+        "from": "2024-12-01",
+        "to": "2024-12-14"
+      },
+      "models": [
+        {
+          "model": "M0",
+          "available": true,
+          "n": 12,
+          "maeC": 2,
+          "rmseC": 2
+        },
+        {
+          "model": "M1",
+          "available": true,
+          "n": 12,
+          "maeC": 0.6666666667,
+          "rmseC": 0.8164965809
+        },
+        {
+          "model": "M2",
+          "available": false,
+          "n": 0,
+          "maeC": null,
+          "rmseC": null
+        }
+      ],
+      "comparisons": [
+        {
+          "model": "M1",
+          "referenceModel": "M0",
+          "available": true,
+          "n": 12,
+          "modelMaeC": 0.6666666667,
+          "referenceMaeC": 2,
+          "deltaMaeC": -1.3333333333,
+          "reason": null
+        },
+        {
+          "model": "M2",
+          "referenceModel": "M1",
+          "available": false,
+          "n": 0,
+          "modelMaeC": null,
+          "referenceMaeC": null,
+          "deltaMaeC": null,
+          "reason": "model_unavailable"
+        }
+      ]
+    }
+  ]
+}

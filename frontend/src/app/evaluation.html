@@ -1,0 +1,28 @@
+<section class="evaluation-period"><div><span class="eyebrow">PARTICIÓN COMPLETA · {{data().context.split === 'test' ? 'TEST RESERVADO' : 'VALIDACIÓN'}}</span><h2>{{data().period.from}} <span>→</span> {{data().period.to}}</h2></div><p>Las métricas cubren toda la partición.<br>Los filtros de Predicciones no las modifican.</p></section>
+<div class="evaluation-grid">
+  <section class="card bar-card" aria-label="MAE por modelo">
+    <div class="card-heading"><div><h2>Comparativa de MAE en °C</h2><p>Menor error absoluto medio en fechas comunes verificables.</p></div></div>
+    @if (barsComparable()) {
+      <div class="mae-bars">@for (metric of data().models; track metric.model) {
+        <div class="bar-row"><span><strong>{{metric.model}} · {{names[metric.model]}}</strong><small>N = {{metric.n}} · {{metric.available ? 'Disponible' : 'No disponible'}}</small></span><div class="bar-track" aria-hidden="true">@if (metric.available) {<div [class]="'bar-fill ' + metric.model" [style.width.%]="100 * metric.maeC / maxMae()"></div>}</div><strong class="bar-value">{{temperature(metric.maeC)}}</strong></div>
+      }</div>
+    } @else {<p class="empty-note">No comparable como conjunto: no se acredita una base común entre los modelos disponibles. Consulta sus N y las comparaciones pareadas.</p>}
+    <p class="bar-note">M0: rayado · M1: sólido · M2: acento. Ausencia ≠ cero.</p>
+  </section>
+  <aside class="card delta-card" aria-label="Efecto de la precipitación">
+    <span class="eyebrow">EFECTO DE LA PRECIPITACIÓN</span><h2>ΔMAE · M2 − M1</h2>
+    @if (rainComparison(); as comparison) {
+      <strong class="delta-value">{{comparison.available ? temperature(comparison.deltaMaeC) : 'No comparable'}}</strong>
+      <p>{{reason(comparison)}}</p><div class="paired-count">Fechas comunes <strong>N = {{comparison.n}}</strong></div>
+    } @else {<strong class="delta-value">No comparable</strong><p>Comparación no disponible</p>}
+    <p class="delta-note">Negativo = menor error con precipitación. No implica significación estadística.</p>
+  </aside>
+</div>
+<section class="card table-card model-metrics"><div class="card-heading"><div><h2>Métricas por modelo</h2><p>Partición completa · N propio de cada modelo; no presupone comparabilidad.</p></div></div><div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de métricas por modelo, desplazable horizontalmente"><table><caption class="sr-only">MAE, RMSE, número de pares y disponibilidad por modelo.</caption><thead><tr><th scope="col">Modelo</th><th scope="col">MAE (°C)</th><th scope="col">RMSE (°C)</th><th scope="col">N</th><th scope="col">Disponibilidad</th></tr></thead><tbody>@for (metric of data().models; track metric.model) {<tr><th scope="row"><span [class]="'model-badge ' + metric.model">{{metric.model}}</span> {{names[metric.model]}}</th><td>{{temperature(metric.maeC)}}</td><td>{{temperature(metric.rmseC)}}</td><td>{{metric.n}}</td><td>{{metric.available ? 'Disponible' : 'No disponible'}}</td></tr>}</tbody></table></div></section>
+<section class="card table-card"><div class="card-heading"><div><h2>¿Qué cambia entre modelos?</h2><p>ΔMAE = MAE del modelo − MAE de la referencia, sobre las mismas fechas.</p></div><span class="pill">Comparación pareada</span></div>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de comparaciones, desplazable horizontalmente"><table><caption class="sr-only">Comparación de errores en la partición completa con N común y disponibilidad.</caption><thead><tr><th scope="col">Comparación</th><th scope="col">Disponibilidad</th><th scope="col">N común</th><th scope="col">MAE modelo</th><th scope="col">MAE referencia</th><th scope="col">ΔMAE (°C)</th></tr></thead><tbody>
+  @for (comparison of data().comparisons; track comparison.model + comparison.referenceModel) {<tr><th scope="row">{{comparison.model}} <span class="muted">vs.</span> {{comparison.referenceModel}}</th><td>{{reason(comparison)}}</td><td>{{comparison.n}}</td><td>{{temperature(comparison.modelMaeC)}}</td><td>{{temperature(comparison.referenceMaeC)}}</td><td [class.improvement]="comparison.available && comparison.deltaMaeC < 0">{{temperature(comparison.deltaMaeC)}}</td></tr>}
+  </tbody></table></div>
+  @if (!data().comparisons.length) {<p class="empty-note" role="status">Sin comparaciones disponibles.</p>}
+</section>
+<div class="evaluation-notes"><section><span class="note-icon" aria-hidden="true">↘</span><div><h3>Menos error, mejor ajuste</h3><p>MAE y RMSE se expresan en °C. Un ΔMAE negativo favorece al modelo; cero significa igualdad, no ausencia.</p></div></section><section><span class="note-icon" aria-hidden="true">i</span><div><h3>La cobertura importa</h3><p>N cuenta pares con observación y predicción. Cada comparación usa su intersección de fechas. Sin referencia o sin pares, ΔMAE no está disponible.</p></div></section></div>
