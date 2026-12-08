@@ -34,12 +34,18 @@ Siguen vigentes las reglas de las especificaciones de Java, Python y API (seccio
 ### 3.3 Verificación diferida (`python -m glea.estimate --verify --run <run_id_más_reciente>`)
 - Para cada emisión sin verificar cuya `target_date` ya tenga observación en el run indicado: añade una línea a `analysis/reports/estimates/verifications.jsonl` con `estimate_id`, `verified_at`, run usado, observado y error absoluto por modelo. Nunca modifica `estimates.jsonl`.
 ### 3.4 Exportación
-- `export_viewer.py` genera `estimates/latest.json` y `estimates/history.json` (emisiones + verificaciones unidas), validados contra los esquemas nuevos del OpenAPI.
+- `export_viewer.py` genera **un fichero por variable** (decisión del alumno, 8-12): `estimates/<variable>/latest.json` (`Estimate`) y `estimates/<variable>/history.json` (`Estimates`, emisiones + verificaciones unidas, más reciente primero), con `<variable>` = `tmin` | `tmax` (4 ficheros). Validados contra los esquemas nuevos del OpenAPI.
+- Cada cuerpo lleva `context` {`stationId`: `7211B`, `horizonDays`: 1, `variable`}, mismo criterio que el `Context` de v1 pero **sin** `runId` ni `split`.
 
 ## 4. Contrato (OpenAPI 1.1.0, solo aditivo)
-- `GET /estimates/latest?stationId=7211B&variable=tmin|tmax` → `Estimate` (200) o 404 si no hay emisión.
-- `GET /estimates?stationId=7211B&variable=tmin|tmax` → `Estimates` (lista, más reciente primero; 200 con lista vacía si no hay).
-- Esquemas: `Estimate` (ids, fechas `issuedAt`, `dataCutoff`, `targetDate`, `expectedPublication`, `inputs[]` {date, observedC|null}, `predictions[]` {model: M0|M1, family: ridge|hgb, predictedC, typicalErrorC, extremeWarning: boolean}, `verification` {observedC, absErrorC por predicción} | null). Mismas reglas que v1: null = ausente, nunca 0; `additionalProperties: false`.
+- `GET /estimates/latest?stationId=7211B&horizonDays=1&variable=tmin|tmax` → `Estimate` (200) o 404 si no hay emisión.
+- `GET /estimates?stationId=7211B&horizonDays=1&variable=tmin|tmax` → `Estimates` (lista, más reciente primero; 200 con lista vacía si no hay).
+- Los tres parámetros son obligatorios: si falta alguno o es inválido → 400 con `Problem`. Java comprueba que el `context` del fichero coincide con la petición antes de servirlo; si no coincide → 500 con `Problem`.
+- `horizonDays = 1`: el modelo predice a +1 día respecto al origen `t = L + 1` (entradas ≤ `L`, objetivo `D = L + 2`). Se documenta en `docs/viewer/README.md`.
+- Esquemas: `EstimateContext` {`stationId`, `horizonDays`, `variable`}; `Estimate` (`context`, ids, fechas `issuedAt`, `dataCutoff`, `targetDate`, `expectedPublication`, `inputs[]` {date, observedC|null}, `predictions[]` {model: M0|M1, family: ridge|hgb, predictedC, typicalErrorC, extremeWarning: boolean}, `verification` {observedC, absErrorC por predicción} | null). Mismas reglas que v1: null = ausente, nunca 0; `additionalProperties: false`.
+- `Estimates` lleva además `lastAttempt` (decisión del alumno, 8-12): **obligatorio y nullable** (null = no hay intentos fallidos), `additionalProperties: false`. `lastAttempt` = {`attemptedAt` (date-time), `reason`: {`code`: `missing_input` | `no_published_data` (enum cerrado), `date`: date | null, `variable`: `tmin` | `tmax` | null}, `message`}. Sale del último intento de `attempts.jsonl`.
+- El visor muestra `lastAttempt` solo si `attemptedAt` es posterior al `issuedAt` de la emisión más reciente; si no hay emisiones, siempre.
+- `/estimates/latest` sigue devolviendo 404 (`Problem` genérico) cuando no hay emisión; el visor obtiene el motivo de `/estimates`.
 - Las tres operaciones v1 no cambian. Actualizar `docs/viewer/README.md` (sección nueva) y añadir fixtures de estimación a `demo.json` para el modo `mock` (rotuladas como simuladas).
 
 ## 5. Java

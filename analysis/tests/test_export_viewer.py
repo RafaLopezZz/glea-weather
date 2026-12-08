@@ -1,6 +1,6 @@
 import csv
 import json
-from datetime import date
+from datetime import date, timedelta
 from hashlib import sha256
 from math import sqrt
 from pathlib import Path
@@ -193,7 +193,8 @@ def test_all_seventeen_bodies_validate_and_replace(reports):
     }
     (root / "obsolete.json").touch()
     export_viewer.main()
-    paths = {path.relative_to(root) for path in root.rglob("*.json")}
+    paths = {path.relative_to(root) for path in root.rglob("*.json")
+             if path.relative_to(root).parts[0] != "estimates"}
     assert paths == expected
     validators = export_viewer._validators()
     for path in paths:
@@ -325,3 +326,160 @@ def test_publication_failure_restores_previous_export(reports, monkeypatch):
     with pytest.raises(OSError, match="fallo simulado"):
         export_viewer.main()
     assert {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()} == before
+
+
+def _estimate(estimate_id, issued_at, cutoff):
+    return {
+        "estimate_id": estimate_id, "issued_at": issued_at,
+        "acquisition_run_id": f"acquisition-{estimate_id}", "training_run_id": config.RUN_ID,
+        "data_cutoff": cutoff.isoformat(),
+        "target_date": (cutoff + timedelta(days=2)).isoformat(),
+        "expected_publication": (cutoff + timedelta(days=6)).isoformat(),
+        "inputs": [{"date": (cutoff - timedelta(days=i)).isoformat(), "tmin": 0, "tmax": 14}
+                   for i in range(6, -1, -1)],
+        "predictions": {
+            variable: [
+                {"model": model, "family": family, "predicted_c": value,
+                 "typical_error_c": 1.5, "extreme_warning": False}
+                for model, family in (("M1", "ridge"), ("M1", "hgb"), ("M0", None))
+            ]
+            for variable, value in (("tmin", 0), ("tmax", 14))
+        },
+    }
+
+
+def _verification(estimate_id):
+    return {
+        "estimate_id": estimate_id, "observed_c": {"tmin": 1, "tmax": 16},
+        "absolute_errors_c": {
+            variable: [
+                {"model": model, "family": family, "abs_error_c": error}
+                for model, family in (("M1", "ridge"), ("M1", "hgb"), ("M0", None))
+            ]
+            for variable, error in (("tmin", 1), ("tmax", 2))
+        },
+    }
+
+
+def _write_jsonl(reports, name, *records):
+    path = reports / "estimates" / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_text("".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+
+
+def _viewer_bytes(reports):
+    return {path: path.read_bytes() for path in (reports / "viewer/v1").rglob("*.json")}
+
+
+def test_empty_estimate_history_and_no_latest(reports):
+    export_viewer.main()
+    root = reports / "viewer/v1/estimates"
+    assert {path.relative_to(root).as_posix() for path in root.rglob("*.json")} == {
+        "tmin/history.json", "tmax/history.json",
+    }
+    for variable in ("tmin", "tmax"):
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        assert history == {"estimates": [], "lastAttempt": None}
+        export_viewer._validators()["history"].validate(history)
+    assert not (reports / "estimates").exists()
+
+
+def test_estimate_export_joins_sorts_and_preserves_v1_bytes(reports):
+    export_viewer.main()
+    legacy = {path: data for path, data in _viewer_bytes(reports).items() if "estimates" not in path.parts}
+    old = _estimate("old", "2026-12-08T10:00:00+02:00", date(2026, 12, 3))
+    new = _estimate("new", "2026-12-08T09:00:00+00:00", date(2026, 12, 4))
+    new["inputs"][0]["tmin"] = None
+    _write_jsonl(reports, "estimates.jsonl", new, old)
+    _write_jsonl(reports, "verifications.jsonl", _verification("old"))
+    logs = {path: path.read_bytes() for path in (reports / "estimates").glob("*.jsonl")}
+
+    export_viewer.main()
+    assert len(legacy) == 17
+    assert all(path.read_bytes() == data for path, data in {**legacy, **logs}.items())
+    validators = export_viewer._validators()
+    for variable, (input_value, prediction, observed, error) in {
+        "tmin": (None, 0, 1, 1), "tmax": (14, 14, 16, 2),
+    }.items():
+        latest = _read(reports, "latest.json", f"estimates/{variable}")
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        validators["latest"].validate(latest)
+        validators["history"].validate(history)
+        assert [entry["estimateId"] for entry in history["estimates"]] == ["new", "old"]
+        assert latest == history["estimates"][0]
+        assert latest["context"] == {"stationId": "7211B", "horizonDays": 1, "variable": variable}
+        assert latest["inputs"][0] == {"date": new["inputs"][0]["date"], "observedC": input_value}
+        assert latest["predictions"][-1] == {
+            "model": "M0", "family": None, "predictedC": prediction,
+            "typicalErrorC": 1.5, "extremeWarning": False,
+        }
+        assert latest["verification"] is None
+        verification = history["estimates"][1]["verification"]
+        assert verification["observedC"] == observed
+        assert verification["errors"][-1] == {"model": "M0", "family": None, "absErrorC": error}
+
+
+@pytest.mark.parametrize(("ids", "message"), [
+    (("old", "old"), "duplicada"),
+    (("missing",), "sin emisión"),
+])
+def test_bad_verification_does_not_replace_export(reports, ids, message):
+    export_viewer.main()
+    published = _viewer_bytes(reports)
+    _write_jsonl(reports, "estimates.jsonl", _estimate("old", "2026-12-08T09:00:00Z", date(2026, 12, 3)))
+    _write_jsonl(reports, "verifications.jsonl", *map(_verification, ids))
+
+    with pytest.raises(ValueError, match=message):
+        export_viewer.main()
+    assert _viewer_bytes(reports) == published
+
+
+def test_invalid_estimate_does_not_publish(reports):
+    estimate = _estimate("old", "2026-12-08T09:00:00Z", date(2026, 12, 3))
+    estimate["predictions"]["tmax"][0]["predicted_c"] = None
+    _write_jsonl(reports, "estimates.jsonl", estimate)
+    with pytest.raises(ValidationError):
+        export_viewer.main()
+    assert not (reports / "viewer").exists()
+
+
+@pytest.mark.parametrize(("code", "missing", "expected_date", "expected_variable"), [
+    ("missing_input", [{"date": "2026-12-01", "variables": ["tmin"]},
+                       {"date": "2026-12-02", "variables": ["tmax"]}], "2026-12-01", "tmin"),
+    ("missing_input", [{"date": "2026-12-01", "variables": ["tmin", "tmax"]}], "2026-12-01", None),
+    ("no_published_data", [], None, None),
+])
+def test_last_attempt_is_same_for_both_variables(reports, code, missing, expected_date, expected_variable):
+    _write_jsonl(reports, "estimates.jsonl", _estimate("new", "2026-12-08T10:00:00Z", date(2026, 12, 4)))
+    newest = {"attempted_at": "2026-12-08T09:00:00Z", "reason": "Motivo del intento más reciente.",
+              "reason_code": code, "missing": missing}
+    older = dict(newest, attempted_at="2026-12-08T10:00:00+02:00", reason="Intento anterior.")
+    _write_jsonl(reports, "attempts.jsonl", newest, older)
+
+    export_viewer.main()
+    for variable in ("tmin", "tmax"):
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        assert history["lastAttempt"] == {
+            "attemptedAt": newest["attempted_at"],
+            "reason": {"code": code, "date": expected_date, "variable": expected_variable},
+            "message": newest["reason"],
+        }
+
+
+def test_empty_attempt_log_keeps_last_attempt_null(reports):
+    _write_jsonl(reports, "attempts.jsonl")
+    export_viewer.main()
+    for variable in ("tmin", "tmax"):
+        assert _read(reports, "history.json", f"estimates/{variable}")["lastAttempt"] is None
+
+
+def test_attempt_without_reason_code_does_not_replace_export(reports):
+    export_viewer.main()
+    published = _viewer_bytes(reports)
+    record = {"attempted_at": "2026-12-08T08:00:00Z", "reason": "Motivo sin código.", "missing": []}
+    newer = dict(record, attempted_at="2026-12-08T09:00:00Z", reason_code="no_published_data")
+    _write_jsonl(reports, "attempts.jsonl", record, newer)
+
+    with pytest.raises(ValueError, match="reason_code"):
+        export_viewer.main()
+    assert _viewer_bytes(reports) == published

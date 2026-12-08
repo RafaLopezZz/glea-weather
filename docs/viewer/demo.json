@@ -1321,5 +1321,193 @@
         }
       ]
     }
-  ]
+  ],
+  "estimates": {
+    "latest": {
+      "tmin": {
+        "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmin"},
+        "estimateId": "demo-estimate-2026-12-06",
+        "acquisitionRunId": "demo-acquisition-2026-12-08",
+        "trainingRunId": "demo-training",
+        "issuedAt": "2026-12-08T10:00:00Z",
+        "dataCutoff": "2026-12-04",
+        "targetDate": "2026-12-06",
+        "expectedPublication": "2026-12-10",
+        "inputs": [
+          {"date": "2026-11-28", "observedC": 11},
+          {"date": "2026-11-29", "observedC": 10},
+          {"date": "2026-11-30", "observedC": 9},
+          {"date": "2026-12-01", "observedC": 9},
+          {"date": "2026-12-02", "observedC": 8},
+          {"date": "2026-12-03", "observedC": 9},
+          {"date": "2026-12-04", "observedC": 8}
+        ],
+        "predictions": [
+          {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false},
+          {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
+          {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false}
+        ],
+        "verification": null
+      },
+      "tmax": {
+        "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmax"},
+        "estimateId": "demo-estimate-2026-12-06",
+        "acquisitionRunId": "demo-acquisition-2026-12-08",
+        "trainingRunId": "demo-training",
+        "issuedAt": "2026-12-08T10:00:00Z",
+        "dataCutoff": "2026-12-04",
+        "targetDate": "2026-12-06",
+        "expectedPublication": "2026-12-10",
+        "inputs": [
+          {"date": "2026-11-28", "observedC": 20},
+          {"date": "2026-11-29", "observedC": 19},
+          {"date": "2026-11-30", "observedC": 18},
+          {"date": "2026-12-01", "observedC": 17},
+          {"date": "2026-12-02", "observedC": 16},
+          {"date": "2026-12-03", "observedC": 17},
+          {"date": "2026-12-04", "observedC": 16}
+        ],
+        "predictions": [
+          {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false},
+          {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
+          {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false}
+        ],
+        "verification": null
+      }
+    },
+    "history": {
+      "tmin": {
+        "estimates": [
+          {
+            "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmin"},
+            "estimateId": "demo-estimate-2026-12-06",
+            "acquisitionRunId": "demo-acquisition-2026-12-08",
+            "trainingRunId": "demo-training",
+            "issuedAt": "2026-12-08T10:00:00Z",
+            "dataCutoff": "2026-12-04",
+            "targetDate": "2026-12-06",
+            "expectedPublication": "2026-12-10",
+            "inputs": [
+              {"date": "2026-11-28", "observedC": 11},
+              {"date": "2026-11-29", "observedC": 10},
+              {"date": "2026-11-30", "observedC": 9},
+              {"date": "2026-12-01", "observedC": 9},
+              {"date": "2026-12-02", "observedC": 8},
+              {"date": "2026-12-03", "observedC": 9},
+              {"date": "2026-12-04", "observedC": 8}
+            ],
+            "predictions": [
+              {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false},
+              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
+              {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false}
+            ],
+            "verification": null
+          },
+          {
+            "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmin"},
+            "estimateId": "demo-estimate-2026-12-01",
+            "acquisitionRunId": "demo-acquisition-2026-12-02",
+            "trainingRunId": "demo-training",
+            "issuedAt": "2026-12-02T10:00:00Z",
+            "dataCutoff": "2026-11-29",
+            "targetDate": "2026-12-01",
+            "expectedPublication": "2026-12-05",
+            "inputs": [
+              {"date": "2026-11-23", "observedC": 12},
+              {"date": "2026-11-24", "observedC": 11},
+              {"date": "2026-11-25", "observedC": 11},
+              {"date": "2026-11-26", "observedC": 10},
+              {"date": "2026-11-27", "observedC": 11},
+              {"date": "2026-11-28", "observedC": 11},
+              {"date": "2026-11-29", "observedC": 10}
+            ],
+            "predictions": [
+              {"model": "M1", "family": "ridge", "predictedC": 9, "typicalErrorC": 1.5, "extremeWarning": false},
+              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
+              {"model": "M0", "family": null, "predictedC": 10, "typicalErrorC": 2.1, "extremeWarning": false}
+            ],
+            "verification": {
+              "observedC": 9,
+              "errors": [
+                {"model": "M1", "family": "ridge", "absErrorC": 0},
+                {"model": "M1", "family": "hgb", "absErrorC": 1},
+                {"model": "M0", "family": null, "absErrorC": 1}
+              ]
+            }
+          }
+        ],
+        "lastAttempt": {
+          "attemptedAt": "2026-12-09T10:00:00Z",
+          "reason": {"code": "missing_input", "date": "2026-12-05", "variable": "tmax"},
+          "message": "Simulated attempt: Tmax was missing for 2026-12-05."
+        }
+      },
+      "tmax": {
+        "estimates": [
+          {
+            "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmax"},
+            "estimateId": "demo-estimate-2026-12-06",
+            "acquisitionRunId": "demo-acquisition-2026-12-08",
+            "trainingRunId": "demo-training",
+            "issuedAt": "2026-12-08T10:00:00Z",
+            "dataCutoff": "2026-12-04",
+            "targetDate": "2026-12-06",
+            "expectedPublication": "2026-12-10",
+            "inputs": [
+              {"date": "2026-11-28", "observedC": 20},
+              {"date": "2026-11-29", "observedC": 19},
+              {"date": "2026-11-30", "observedC": 18},
+              {"date": "2026-12-01", "observedC": 17},
+              {"date": "2026-12-02", "observedC": 16},
+              {"date": "2026-12-03", "observedC": 17},
+              {"date": "2026-12-04", "observedC": 16}
+            ],
+            "predictions": [
+              {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false},
+              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
+              {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false}
+            ],
+            "verification": null
+          },
+          {
+            "context": {"stationId": "7211B", "horizonDays": 1, "variable": "tmax"},
+            "estimateId": "demo-estimate-2026-12-01",
+            "acquisitionRunId": "demo-acquisition-2026-12-02",
+            "trainingRunId": "demo-training",
+            "issuedAt": "2026-12-02T10:00:00Z",
+            "dataCutoff": "2026-11-29",
+            "targetDate": "2026-12-01",
+            "expectedPublication": "2026-12-05",
+            "inputs": [
+              {"date": "2026-11-23", "observedC": 21},
+              {"date": "2026-11-24", "observedC": 20},
+              {"date": "2026-11-25", "observedC": 21},
+              {"date": "2026-11-26", "observedC": 19},
+              {"date": "2026-11-27", "observedC": 20},
+              {"date": "2026-11-28", "observedC": 20},
+              {"date": "2026-11-29", "observedC": 19}
+            ],
+            "predictions": [
+              {"model": "M1", "family": "ridge", "predictedC": 18, "typicalErrorC": 1.8, "extremeWarning": false},
+              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
+              {"model": "M0", "family": null, "predictedC": 19, "typicalErrorC": 2.5, "extremeWarning": false}
+            ],
+            "verification": {
+              "observedC": 17,
+              "errors": [
+                {"model": "M1", "family": "ridge", "absErrorC": 1},
+                {"model": "M1", "family": "hgb", "absErrorC": 0},
+                {"model": "M0", "family": null, "absErrorC": 2}
+              ]
+            }
+          }
+        ],
+        "lastAttempt": {
+          "attemptedAt": "2026-12-09T10:00:00Z",
+          "reason": {"code": "missing_input", "date": "2026-12-05", "variable": "tmax"},
+          "message": "Simulated attempt: Tmax was missing for 2026-12-05."
+        }
+      }
+    }
+  }
 }

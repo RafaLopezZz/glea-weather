@@ -1,24 +1,39 @@
 import { InjectionToken } from '@angular/core';
-import { AppConfig, Context, QueryContext, ViewerData } from './models';
+import { AppConfig, Context, Estimate, EstimateContext, QueryContext, Split, ViewerData } from './models';
 import { validate } from './validation';
 
 export const DATA = new InjectionToken<ViewerData>('Viewer data');
 export const CONFIG = new InjectionToken<AppConfig>('Viewer configuration');
 
+function checkEstimateContext(estimate: Estimate, { stationId, horizonDays, variable }: EstimateContext) {
+  const actual = estimate.context;
+  if (actual.stationId !== stationId || actual.horizonDays !== horizonDays || actual.variable !== variable) {
+    throw new Error('Response context does not match request');
+  }
+  return estimate;
+}
+
 export class HttpData implements ViewerData {
   constructor(private readonly baseUrl: string) {}
+
+  private request(path: string, context: EstimateContext, signal?: AbortSignal, split?: Split) {
+    const url = new URL(`${this.baseUrl.replace(/\/$/, '')}${path}`, document.baseURI);
+    url.search = new URLSearchParams({
+      stationId: context.stationId, horizonDays: String(context.horizonDays),
+      ...(split ? { split } : {}), variable: context.variable,
+    }).toString();
+    return fetch(url, { signal, headers: { Accept: 'application/json' } });
+  }
+
+  private async decode<K extends Parameters<typeof validate>[0]>(schema: K, response: Response) {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return validate(schema, await response.json());
+  }
 
   private async get<K extends 'Runs' | 'Predictions' | 'Evaluation'>(
     schema: K, path: string, context: QueryContext, signal?: AbortSignal,
   ) {
-    const url = new URL(`${this.baseUrl.replace(/\/$/, '')}${path}`, document.baseURI);
-    url.search = new URLSearchParams({
-      stationId: context.stationId, horizonDays: String(context.horizonDays),
-      split: context.split, variable: context.variable,
-    }).toString();
-    const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return validate(schema, await response.json());
+    return this.decode(schema, await this.request(path, context, signal, context.split));
   }
 
   listRuns(context: QueryContext, signal?: AbortSignal) {
@@ -31,6 +46,16 @@ export class HttpData implements ViewerData {
   evaluation(context: Context, signal?: AbortSignal) {
     return this.get('Evaluation', `/runs/${encodeURIComponent(context.runId)}/evaluation`, context, signal)
       .then(result => this.checkContext(result, context));
+  }
+  async latestEstimate(context: EstimateContext, signal?: AbortSignal) {
+    const response = await this.request('/estimates/latest', context, signal);
+    if (response.status === 404) return null;
+    return checkEstimateContext(await this.decode('Estimate', response), context);
+  }
+  async listEstimates(context: EstimateContext, signal?: AbortSignal) {
+    const history = await this.decode('Estimates', await this.request('/estimates', context, signal));
+    for (const estimate of history.estimates) checkEstimateContext(estimate, context);
+    return history;
   }
   private checkContext<T extends { context: Context }>(response: T, expected: Context): T {
     if (Object.entries(expected).some(([key, value]) => response.context[key as keyof Context] !== value)) {
@@ -58,6 +83,16 @@ export class MockData implements ViewerData {
     const item = (await this.fixture).evaluations.find(entry => this.matches(entry.context, context));
     if (!item) throw new Error('Run or evaluation context not found');
     return structuredClone(validate('Evaluation', item));
+  }
+  async latestEstimate(context: EstimateContext) {
+    const { latest } = (await this.fixture).estimates;
+    return structuredClone(checkEstimateContext(validate('Estimate', latest[context.variable]), context));
+  }
+  async listEstimates(context: EstimateContext) {
+    const { history } = (await this.fixture).estimates;
+    const result = validate('Estimates', history[context.variable]);
+    for (const estimate of result.estimates) checkEstimateContext(estimate, context);
+    return structuredClone(result);
   }
   private matches(actual: Record<string, unknown>, expected: Context) {
     return Object.entries(expected).every(([key, value]) => actual[key] === value);

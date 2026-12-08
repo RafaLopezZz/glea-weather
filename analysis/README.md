@@ -83,6 +83,25 @@ El comando reajusta Ridge y HGB (M1 y M2 para Tmin y Tmax) con entrenamiento y v
 
 Si `models/` ya existe, se comprueba su integridad y se reutiliza sin sobrescribirlo. Carga solo modelos y manifiestos de confianza: comprobar los hashes no autentica su origen.
 
+## Emitir y verificar estimaciones
+
+La estimación corresponde a **un día ya pasado cuyo dato AEMET aún no ha publicado**; no es un pronóstico de mañana. Desde `analysis/`, sustituye los marcadores por los UUID de los runs de adquisición:
+
+```powershell
+.\.venv\Scripts\python -m glea.estimate --run <uuid_del_run_nuevo>
+.\.venv\Scripts\python -m glea.estimate --verify --run <uuid_del_run_mas_reciente>
+```
+
+La emisión usa los siete días hasta el último con ambas temperaturas numéricas. Estima dos días después de ese corte y sitúa la publicación aproximada cuatro días después de la fecha estimada. No reentrena: informa de Ridge-M1, HGB-M1 y M0 con el MAE de test de cada uno. Si falta algún dato de la ventana, no retrocede a otra.
+
+En `reports/estimates/`, los tres registros JSONL solo añaden líneas:
+
+- `estimates.jsonl`: una emisión por run y fecha objetivo. `inputs` es una lista ordenada de `{date, tmin, tmax}`; `predictions` contiene listas por variable de `{model, family, predicted_c, typical_error_c, extreme_warning}`. `family` es `null` para M0.
+- `attempts.jsonl`: fecha del intento, run, corte, objetivo y motivo si faltan datos para emitir. Las nuevas líneas incluyen `reason_code` (`missing_input` o `no_published_data`) y `missing`: lista de `{date, variables}` ordenada por fecha, vacía si no hay ningún día con ambas observaciones.
+- `verifications.jsonl`: una verificación por `estimate_id` cuando el run contiene ambas temperaturas observadas. `observed_c` contiene `tmin` y `tmax`; `absolute_errors_c` contiene listas por variable de `{model, family, abs_error_c}`. Si falta una observación, la emisión sigue pendiente.
+
+`glea.export_viewer` lee las emisiones, verificaciones e intentos sin modificar los registros. Publica con el resto del visor `reports/viewer/v1/estimates/{tmin,tmax}/history.json` (emisiones en orden descendente y el mismo `lastAttempt` para ambas variables) y `latest.json` (solo si hay emisiones). Sin emisiones ni intentos fallidos, cada historial contiene `{"estimates":[],"lastAttempt":null}`. Una verificación duplicada o sin emisión, o un intento sin `reason_code`, impiden publicar y dejan intacta la salida anterior.
+
 ## Salidas y pruebas
 
 - `reports/`: auditoría, datasets, resumen de descartes, selección, protocolo congelado, resultados y predicciones del test, y registro de ejecución en UTC.

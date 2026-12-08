@@ -77,3 +77,54 @@ test('evaluation describes full split and reproduces metrics and paired denomina
     }
   }
 });
+
+test('simulated estimates satisfy both response schemas', () => {
+  const validateLatest = ajv.compile(schema('Estimate'));
+  const validateHistory = ajv.compile(schema('Estimates'));
+  assert.ok(validateHistory({ estimates: [], lastAttempt: null }), JSON.stringify(validateHistory.errors));
+  for (const variable of ['tmin', 'tmax']) {
+    const latest = demo.estimates.latest[variable];
+    const history = demo.estimates.history[variable];
+    assert.ok(validateLatest(latest), JSON.stringify(validateLatest.errors));
+    assert.ok(validateHistory(history), JSON.stringify(validateHistory.errors));
+    assert.ok(Date.parse(history.lastAttempt.attemptedAt) > Date.parse(latest.issuedAt));
+    assert.deepEqual(latest, history.estimates[0]);
+    assert.ok(history.estimates.some(estimate => estimate.verification === null));
+    assert.ok(history.estimates.some(estimate => estimate.verification !== null));
+    for (const estimate of history.estimates) {
+      assert.equal(estimate.context.variable, variable);
+      assert.match(estimate.estimateId, /^demo-/);
+    }
+  }
+  assert.deepEqual(demo.estimates.history.tmin.lastAttempt, demo.estimates.history.tmax.lastAttempt);
+});
+
+for (const [label, change] of [
+  ['null predictedC', estimate => { estimate.predictions[0].predictedC = null; }],
+  ['family on M0', estimate => { estimate.predictions.find(p => p.model === 'M0').family = 'ridge'; }],
+  ['null family on M1', estimate => { estimate.predictions.find(p => p.model === 'M1').family = null; }],
+  ['extra field', estimate => { estimate.extra = true; }],
+  ['runId in context', estimate => { estimate.context.runId = 'demo-run'; }],
+]) {
+  test(`estimate contract rejects ${label}`, () => {
+    const validate = ajv.compile(schema('Estimate'));
+    const estimate = structuredClone(demo.estimates.latest.tmin);
+    assert.ok(validate(estimate), JSON.stringify(validate.errors));
+    change(estimate);
+    assert.equal(validate(estimate), false);
+  });
+}
+
+for (const [label, change] of [
+  ['unknown reason code', history => { history.lastAttempt.reason.code = 'unknown'; }],
+  ['missing lastAttempt', history => { delete history.lastAttempt; }],
+  ['extra attempt field', history => { history.lastAttempt.extra = true; }],
+]) {
+  test(`estimate history contract rejects ${label}`, () => {
+    const validate = ajv.compile(schema('Estimates'));
+    const history = structuredClone(demo.estimates.history.tmin);
+    assert.ok(validate(history), JSON.stringify(validate.errors));
+    change(history);
+    assert.equal(validate(history), false);
+  });
+}

@@ -1,4 +1,4 @@
-"""Exporta los cuerpos de validación y test para el visor."""
+"""Exporta los cuerpos de validación, test y estimaciones para el visor."""
 
 import csv
 import json
@@ -28,6 +28,8 @@ _OPERATIONS = {
     "runs": "/runs",
     "predictions": "/runs/{runId}/predictions",
     "evaluation": "/runs/{runId}/evaluation",
+    "latest": "/estimates/latest",
+    "history": "/estimates",
 }
 
 
@@ -187,6 +189,97 @@ def _check_validation_metrics(evaluation: dict, family: str, expected: dict) -> 
                 raise ValueError(f"{variable}/{name}/{model}/{field} no coincide con validation.csv.")
 
 
+def _jsonl_rows(path: Path):
+    try:
+        file = path.open(encoding="utf-8")
+    except FileNotFoundError:
+        return
+    with file:
+        for line in file:
+            yield json.loads(line)
+
+
+def _estimate_body(entry: dict, variable: str, verification: dict | None) -> dict:
+    return {
+        "context": {"stationId": "7211B", "horizonDays": 1, "variable": variable},
+        "estimateId": entry["estimate_id"],
+        "acquisitionRunId": entry["acquisition_run_id"],
+        "trainingRunId": entry["training_run_id"],
+        "issuedAt": entry["issued_at"],
+        "dataCutoff": entry["data_cutoff"],
+        "targetDate": entry["target_date"],
+        "expectedPublication": entry["expected_publication"],
+        "inputs": [{"date": row["date"], "observedC": row[variable]} for row in entry["inputs"]],
+        "predictions": [
+            {"model": row["model"], "family": row["family"], "predictedC": row["predicted_c"],
+             "typicalErrorC": row["typical_error_c"], "extremeWarning": row["extreme_warning"]}
+            for row in entry["predictions"][variable]
+        ],
+        "verification": None if verification is None else {
+            "observedC": verification["observed_c"][variable],
+            "errors": [
+                {"model": row["model"], "family": row["family"], "absErrorC": row["abs_error_c"]}
+                for row in verification["absolute_errors_c"][variable]
+            ],
+        },
+    }
+
+
+def _last_attempt(path: Path) -> dict | None:
+    latest = None
+    latest_time = None
+    for row in _jsonl_rows(path):
+        if "reason_code" not in row:
+            raise ValueError(f"Intento sin reason_code en {path.name}.")
+        attempted_at = datetime.fromisoformat(row["attempted_at"])
+        if latest_time is None or attempted_at > latest_time:
+            latest, latest_time = row, attempted_at
+    if latest is None:
+        return None
+
+    code = latest["reason_code"]
+    first = latest["missing"][0] if code == "missing_input" else None
+    return {
+        "attemptedAt": latest["attempted_at"],
+        "reason": {
+            "code": code,
+            "date": first["date"] if first else None,
+            "variable": first["variables"][0] if first and len(first["variables"]) == 1 else None,
+        },
+        "message": latest["reason"],
+    }
+
+
+def _estimate_bodies(directory: Path, validators: dict) -> dict:
+    entries = list(_jsonl_rows(directory / "estimates.jsonl"))
+    estimate_ids = {entry["estimate_id"] for entry in entries}
+    verifications = {}
+    for row in _jsonl_rows(directory / "verifications.jsonl"):
+        estimate_id = row["estimate_id"]
+        if estimate_id in verifications:
+            raise ValueError(f"Verificación duplicada para {estimate_id}.")
+        if estimate_id not in estimate_ids:
+            raise ValueError(f"Verificación sin emisión para {estimate_id}.")
+        verifications[estimate_id] = row
+
+    last_attempt = _last_attempt(directory / "attempts.jsonl")
+    bodies = {}
+    for variable in _VARIABLES:
+        estimates = [
+            _estimate_body(entry, variable, verifications.get(entry["estimate_id"]))
+            for entry in entries
+        ]
+        dest = Path("estimates") / variable
+        history = {"estimates": estimates, "lastAttempt": last_attempt}
+        validators["history"].validate(history)
+        estimates.sort(key=lambda body: datetime.fromisoformat(body["issuedAt"]), reverse=True)
+        bodies[dest / "history.json"] = history
+        if estimates:
+            validators["latest"].validate(estimates[0])
+            bodies[dest / "latest.json"] = estimates[0]
+    return bodies
+
+
 def _publish(reports: Path, contents: dict) -> None:
     temp = Path(mkdtemp(prefix=".viewer-", dir=reports))
     staged, backup = temp / "new", temp / "previous"
@@ -276,6 +369,7 @@ def main() -> None:
                 bodies[dest / "evaluation.json"] = evaluation
 
     validators["runs"].validate(bodies[Path("runs.json")])
+    bodies.update(_estimate_bodies(reports / "estimates", validators))
     contents = {path: json.dumps(body, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
                 for path, body in bodies.items()}
     _publish(reports, contents)

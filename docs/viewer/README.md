@@ -1,8 +1,8 @@
 # Viewer API v1 — proposal, not an implemented service
 
-[`openapi-v1.json`](openapi-v1.json) is the OpenAPI 3.1 proposal. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
+[`openapi-v1.json`](openapi-v1.json) defines contract version 1.1.0 in OpenAPI 3.1. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
 
-## Three read operations
+## Three experiment read operations
 
 Base URL: `http://localhost:8080/api/v1` (configurable).
 
@@ -18,7 +18,25 @@ Example: `/runs/demo-2025-01/predictions?stationId=7211B&horizonDays=1&split=tes
 
 Dates and model filters are local view filters, not API query parameters. The API returns the complete selected partition; changing the prediction period never recomputes or narrows evaluation metrics. There are no write operations, pagination or authentication mechanisms in this phase.
 
-## Temperature and time semantics
+## Estimate read operations
+
+These estimates fill the gap for a day that has already passed but whose observation AEMET had not published at issuance. They are **not forecasts for tomorrow**.
+
+| GET | Response | When no estimate has been issued |
+|---|---|---|
+| `/estimates/latest` | `200` with the most recent `Estimate` by `issuedAt` | `404` with a generic `Problem` |
+| `/estimates` | `200` with `Estimates`, ordered from most recent to oldest by `issuedAt` | `200` with an empty `estimates` array and `lastAttempt` |
+
+Both require `stationId=7211B`, `horizonDays=1`, and `variable=tmin` or `tmax`. Estimate context contains only these three fields, not `runId` or `split`. Missing or invalid parameters return `400`; server errors, including a mismatch between the export context and the request, return `500`. Both use `Problem`.
+
+Example: `/estimates/latest?stationId=7211B&horizonDays=1&variable=tmin`.
+
+- `L` is the latest published day in the acquisition run with both Tmin and Tmax present. Inputs cover the seven days `L − 6` through `L`; the target is `D = L + 2`.
+- **`horizonDays = 1`** means the model predicts one day ahead of its origin `t = L + 1`, using only inputs dated at or before `L` to estimate `D = L + 2`.
+- AEMET is expected to publish the observation around `D + 4`. This date is approximate. Verification is `null` until the observation is available; a zero value is never used to represent missing data.
+- The history always includes `lastAttempt`, shared by both variables. It is `null` if there has been no failed issuance. Otherwise it includes the attempt timestamp, a message, and the reason (`missing_input` or `no_published_data`). For a missing input, the reason identifies the first affected date and its missing variable, or `null` for the variable if both are missing. If no day has both observations, both fields are `null`. The viewer displays the attempt only if it is newer than the latest issuance or there have been no issuances.
+
+## Experiment temperature and time semantics
 
 - `targetDate`, `period.from` and `period.to` are ISO `YYYY-MM-DD` dates, with no time or timezone conversion. Bounds are inclusive and `from <= to`. Target dates must be unique and chronological.
 - `createdAt` is the execution metadata timestamp, not a target date.
@@ -43,13 +61,14 @@ The OpenAPI schemas enforce structure, enum values, nullability, non-negative co
 
 ## Simulated data
 
-`demo.json` groups response bodies as `runs`, `predictions[]`, and `evaluations[]`; this envelope is a fixture container, **not a fourth API response**. Each body validates against its operation's OpenAPI schema using Ajv 2020 and date formats.
+`demo.json` groups response bodies as `runs`, `predictions[]`, `evaluations[]`, and `estimates`; this envelope is a fixture container, **not an API response**. Each body validates against its operation's OpenAPI schema using Ajv 2020 and date formats.
 
 - One illustrative run; validation: 2024-12-01…14; test: 2025-01-01…14.
 - Two variables, +1 day, AEMET 7211B; 14 target dates per context, 12 observations and two missing observations.
 - M2 is intentionally absent for Tmax. Tmin includes a valid M2/M1 comparison with ΔMAE=0.
 - All metrics and paired denominators are derived from the simulated daily values and independently recomputed in tests. No Python or Java is executed.
 - M0/M1/M2 labels are provisional roles (reference, thermal, precipitation); they do not prove any implemented algorithm or trained artifact exists.
+- `estimates.latest` and `estimates.history` are keyed by `tmin` and `tmax`. Each simulated history includes a pending estimate, a verified one, and a later failed attempt.
 
 ## Confirm with the Python export and Spring Boot implementation
 

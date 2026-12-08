@@ -2,12 +2,12 @@ export type Variable = 'tmin' | 'tmax';
 export type Model = 'M0' | 'M1' | 'M2';
 export type Split = 'validation' | 'test';
 
-export interface QueryContext {
+export interface EstimateContext {
   stationId: '7211B';
   horizonDays: 1;
-  split: Split;
   variable: Variable;
 }
+export interface QueryContext extends EstimateContext { split: Split }
 export interface Context extends QueryContext { runId: string }
 export interface Period { from: string; to: string }
 export interface Run {
@@ -37,9 +37,38 @@ export type Comparison = {
   { available: false; n: 0; modelMaeC: null; referenceMaeC: null; deltaMaeC: null;
     reason: 'model_unavailable' | 'reference_unavailable' | 'no_common_observations' });
 export interface Evaluation { context: Context; period: Period; models: Metric[]; comparisons: Comparison[] }
+export type EstimateModel = { model: 'M0'; family: null } | { model: 'M1'; family: 'ridge' | 'hgb' };
+export type EstimatePrediction = EstimateModel & {
+  predictedC: number;
+  typicalErrorC: number;
+  extremeWarning: boolean;
+};
+export interface Estimate {
+  context: EstimateContext;
+  estimateId: string;
+  acquisitionRunId: string;
+  trainingRunId: string;
+  issuedAt: string;
+  dataCutoff: string;
+  targetDate: string;
+  expectedPublication: string;
+  inputs: { date: string; observedC: number | null }[];
+  predictions: EstimatePrediction[];
+  verification: { observedC: number; errors: (EstimateModel & { absErrorC: number })[] } | null;
+}
+export interface Estimates {
+  estimates: Estimate[];
+  lastAttempt: {
+    attemptedAt: string;
+    reason: { code: 'missing_input' | 'no_published_data'; date: string | null; variable: Variable | null };
+    message: string;
+  } | null;
+}
 export interface ViewerData {
   listRuns(context: QueryContext, signal?: AbortSignal): Promise<Runs>;
   predictions(context: Context, signal?: AbortSignal): Promise<Predictions>;
   evaluation(context: Context, signal?: AbortSignal): Promise<Evaluation>;
+  latestEstimate(context: EstimateContext, signal?: AbortSignal): Promise<Estimate | null>;
+  listEstimates(context: EstimateContext, signal?: AbortSignal): Promise<Estimates>;
 }
 export interface AppConfig { mode: 'mock' | 'http'; apiBaseUrl: string }

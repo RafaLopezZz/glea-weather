@@ -1,0 +1,128 @@
+<section aria-label="Resultados de estimación" [attr.aria-busy]="state() === 'loading'">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-panel" role="status"><span class="loader" aria-hidden="true"></span><h2>Cargando estimaciones…</h2></div>
+    }
+    @case ('error') {
+      <div class="state-panel" role="alert">
+        <h2>No se pudieron cargar las estimaciones</h2>
+        <p>Comprueba la conexión o el origen de los datos. No se mostrarán datos de respaldo.</p>
+        <button class="primary" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @case ('ready') {
+      @for (heading of headings(); track heading) {
+        <h2 class="estimate-heading">{{ heading }}</h2>
+      }
+      @if (lastAttempt(); as attempt) {
+        <div class="inline-warning estimate-attempt" role="status">
+          <strong>Último intento sin emisión</strong>
+          <p>{{ attempt.message }}</p>
+          @if (attempt.reason.date) { <p>Fecha: {{ attempt.reason.date }}</p> }
+          @if (attempt.reason.variable; as variable) { <p>Variable: {{ variableNames[variable] }}</p> }
+        </div>
+      }
+      <div class="estimate-grid">
+        @for (entry of series(); track entry.variable) {
+          @let name = variableNames[entry.variable];
+          <article class="card estimate-card" [attr.aria-labelledby]="'estimate-' + entry.variable">
+            <h2 [id]="'estimate-' + entry.variable">{{ name }}</h2>
+            @if (entry.latest; as latest) {
+              @let main = ridge(latest);
+              @if (main) {
+                <div class="estimate-primary">
+                  <strong>Ridge-M1</strong>
+                  <span class="estimate-value">{{ temperature(main.predictedC) }}</span>
+                  <p>± {{ temperature(main.typicalErrorC) }} · error típico (MAE del test)</p>
+                </div>
+              } @else {
+                <p>Ridge-M1: No disponible</p>
+              }
+              @for (model of latest.predictions; track $index) {
+                @if (model !== main) {
+                  <p class="estimate-comparison"><strong>{{ modelName(model) }}</strong> {{ temperature(model.predictedC) }} ± {{ temperature(model.typicalErrorC) }}</p>
+                }
+              }
+              @if (hasExtremeWarning(latest)) {
+                <p class="inline-warning">En extremos el modelo tiende a quedarse corto</p>
+              }
+              @if (main) {
+                @let plot = chart(latest, main.predictedC);
+                <div class="legend estimate-legend">
+                  <span><i class="observed" aria-hidden="true"></i> observado</span>
+                  <span><i class="estimated" aria-hidden="true"></i> estimado</span>
+                </div>
+                <svg class="chart estimate-chart" viewBox="0 0 400 180" role="img"
+                     [attr.aria-labelledby]="'chart-title-' + entry.variable" [attr.aria-describedby]="'chart-data-' + entry.variable">
+                  <title [id]="'chart-title-' + entry.variable">{{ name }}: observaciones y estimación Ridge-M1 en °C</title>
+                  <desc [id]="'chart-data-' + entry.variable">
+                    @for (point of plot.points; track $index) {
+                      {{ point.date }}: {{ temperature(point.observedC) }}.
+                    }
+                    {{ latest.targetDate }}, estimado: {{ temperature(main.predictedC) }}.
+                  </desc>
+                  @for (tick of plot.ticks; track tick.value) {
+                    <line class="grid-line" x1="32" x2="368" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+                    <text x="27" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.value }}</text>
+                  }
+                  <path class="plot observed" [attr.d]="plot.path" />
+                  @for (point of plot.points; track $index) {
+                    <text [attr.x]="point.x" y="167" text-anchor="middle">{{ shortDate(point.date) }}</text>
+                    @if (point.y !== null) {
+                      <circle class="observed-dot" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+                        <title>{{ point.date }} · observado: {{ temperature(point.observedC) }}</title>
+                      </circle>
+                    }
+                  }
+                  <rect class="estimate-dot" [attr.x]="plot.estimated.x - 5" [attr.y]="plot.estimated.y - 5" width="10" height="10">
+                    <title>{{ latest.targetDate }} · estimado: {{ temperature(main.predictedC) }}</title>
+                  </rect>
+                  <text [attr.x]="plot.estimated.x" y="167" text-anchor="middle">{{ shortDate(latest.targetDate) }}</text>
+                </svg>
+              }
+            } @else {
+              <p>Sin emisión</p>
+            }
+          </article>
+        }
+      </div>
+      <h2 class="estimate-history-heading">Historial de emisiones</h2>
+      @for (entry of series(); track entry.variable) {
+        @if (entry.history.length) {
+          <section class="card table-card estimate-history">
+            <div class="card-heading"><h3 [id]="'history-' + entry.variable">Historial {{ variableNames[entry.variable] }}</h3></div>
+            <div class="table-scroll" tabindex="0" role="region" [attr.aria-labelledby]="'history-' + entry.variable">
+              <table [attr.aria-labelledby]="'history-' + entry.variable">
+                <thead><tr><th scope="col">Fecha estimada</th><th scope="col">Fecha de corte</th><th scope="col">Ridge-M1 ± error típico</th><th scope="col">Estado</th></tr></thead>
+                <tbody>
+                  @for (estimate of entry.history; track estimate.estimateId) {
+                    <tr>
+                      <th scope="row">{{ estimate.targetDate }}</th>
+                      <td>{{ estimate.dataCutoff }}</td>
+                      <td>
+                        @if (ridge(estimate); as main) {
+                          {{ temperature(main.predictedC) }} ± {{ temperature(main.typicalErrorC) }}
+                        } @else { No disponible }
+                      </td>
+                      <td>
+                        @if (estimate.verification; as verification) {
+                          <strong>Valor real: {{ temperature(verification.observedC) }}</strong>
+                          <div>Error absoluto:</div>
+                          @for (error of verification.errors; track $index) {
+                            <div>{{ modelName(error) }}: {{ temperature(error.absErrorC) }}</div>
+                          }
+                        } @else { Pendiente de publicación }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        } @else {
+          <p class="estimate-history-empty">{{ variableNames[entry.variable] }}: Sin emisiones en el historial</p>
+        }
+      }
+    }
+  }
+</section>

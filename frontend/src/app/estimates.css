@@ -1,0 +1,27 @@
+.estimate-heading { margin-bottom: 20px; max-width: 90ch; }
+.estimate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.estimate-card { padding: 18px; }
+.estimate-card h2 { margin-bottom: 12px; }
+.estimate-primary { background: var(--surface); border-radius: 4px; padding: 12px; margin-bottom: 12px; }
+.estimate-value { font-size: 22px; font-weight: 650; margin-inline-start: 10px; font-variant-numeric: tabular-nums; }
+.estimate-comparison { padding-block: 4px; font-variant-numeric: tabular-nums; }
+.estimate-comparison strong { display: inline-block; min-width: 65px; }
+.estimate-card .inline-warning { margin: 10px 0 0; }
+.estimate-attempt { overflow-wrap: anywhere; }
+.estimate-attempt p { color: inherit; }
+.estimate-legend { padding: 14px 0 0; }
+.legend i.estimated { width: 9px; height: 9px; border: 0; background: #a14000; }
+.estimate-chart { padding-inline: 0; }
+.estimate-chart text { font-size: 14px; font-variant-numeric: tabular-nums; }
+.estimate-dot { fill: #a14000; }
+.estimate-history-heading { margin: 26px 0 12px; }
+.estimate-history + .estimate-history, .estimate-history-empty { margin-top: 12px; }
+.estimate-history .table-scroll:focus-visible { outline-offset: -3px; }
+@media (max-width: 800px) {
+  .estimate-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .estimate-history table { white-space: normal; }
+  .estimate-history :is(th, td) { padding: 10px 7px; vertical-align: top; }
+  .estimate-history :is(tbody th, td:first-of-type) { white-space: nowrap; }
+}

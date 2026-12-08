@@ -32,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ViewerHttpFilter extends OncePerRequestFilter {
 
     private static final Pattern EXPORT_PATH = Pattern.compile("/api/v1/runs/(.*)/(?:predictions|evaluation)");
+    private static final String ESTIMATES_PATH = "/api/v1/estimates";
 
     private final JsonMapper json;
     private final CorsConfiguration cors = new CorsConfiguration();
@@ -75,10 +76,14 @@ class ViewerHttpFilter extends OncePerRequestFilter {
         // Comprueba el identificador original, incluso cuando contiene una barra codificada.
         var export = EXPORT_PATH.matcher(path);
         boolean exportRoute = export.matches();
+        boolean estimateRoute = ESTIMATES_PATH.equals(path) || (ESTIMATES_PATH + "/latest").equals(path);
         if (exportRoute && !ViewerController.RUN_ID.matcher(export.group(1)).matches()) {
             writeProblem(response, HttpStatus.BAD_REQUEST);
+        } else if (!estimateRoute && (path.startsWith(ESTIMATES_PATH + "/")
+                || path.startsWith(ESTIMATES_PATH + ";"))) {
+            writeProblem(response, HttpStatus.NOT_FOUND);
         } else if (preflight) {
-            if (!exportRoute && !"/api/v1/runs".equals(path)) {
+            if (!exportRoute && !estimateRoute && !"/api/v1/runs".equals(path)) {
                 writeProblem(response, HttpStatus.NOT_FOUND);
             }
         } else {

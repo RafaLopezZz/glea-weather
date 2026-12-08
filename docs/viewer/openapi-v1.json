@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Glea Weather Viewer API (proposed)",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Retrospective viewer. Proposed contract, not an implemented Spring Boot API. Temperatures and errors are in degrees Celsius. Period boundaries are inclusive target dates."
   },
   "servers": [
@@ -199,6 +199,60 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/estimates/latest": {
+      "get": {
+        "operationId": "getLatestEstimate",
+        "summary": "Read the most recent estimate for a past day whose observation had not yet been published by AEMET.",
+        "parameters": [
+          {"$ref": "#/components/parameters/stationId"},
+          {"$ref": "#/components/parameters/horizonDays"},
+          {"$ref": "#/components/parameters/variable"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Most recent estimate by issuedAt",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Estimate"}}}
+          },
+          "400": {
+            "description": "Missing or invalid context",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "404": {
+            "description": "No estimate has been issued for this context",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "500": {
+            "description": "Server error, including an export context mismatch",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          }
+        }
+      }
+    },
+    "/estimates": {
+      "get": {
+        "operationId": "listEstimates",
+        "summary": "Read the estimate history, most recent first by issuedAt.",
+        "parameters": [
+          {"$ref": "#/components/parameters/stationId"},
+          {"$ref": "#/components/parameters/horizonDays"},
+          {"$ref": "#/components/parameters/variable"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Estimate history, empty if none has been issued",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Estimates"}}}
+          },
+          "400": {
+            "description": "Missing or invalid context",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          },
+          "500": {
+            "description": "Server error, including an export context mismatch",
+            "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
           }
         }
       }
@@ -783,6 +837,154 @@
               "$ref": "#/components/schemas/Comparison"
             },
             "description": "Pairwise metrics recomputed on the intersection of target dates with observation and both predictions. deltaMaeC=modelMaeC-referenceMaeC. Unavailable references never become zero."
+          }
+        }
+      },
+      "EstimateContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stationId", "horizonDays", "variable"],
+        "properties": {
+          "stationId": {"type": "string", "const": "7211B"},
+          "horizonDays": {
+            "type": "integer",
+            "const": 1,
+            "description": "One day from model origin t = L + 1; input dates are at or before L."
+          },
+          "variable": {"type": "string", "enum": ["tmin", "tmax"]}
+        }
+      },
+      "Estimate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context", "estimateId", "acquisitionRunId", "trainingRunId", "issuedAt",
+          "dataCutoff", "targetDate", "expectedPublication", "inputs", "predictions", "verification"
+        ],
+        "properties": {
+          "context": {"$ref": "#/components/schemas/EstimateContext"},
+          "estimateId": {"type": "string", "minLength": 1},
+          "acquisitionRunId": {"type": "string", "minLength": 1},
+          "trainingRunId": {"type": "string", "minLength": 1},
+          "issuedAt": {"type": "string", "format": "date-time"},
+          "dataCutoff": {
+            "type": "string",
+            "format": "date",
+            "description": "L, the latest date published by AEMET with both Tmin and Tmax present in the acquisition run."
+          },
+          "targetDate": {
+            "type": "string",
+            "format": "date",
+            "description": "D = L + 2, a day already past whose observation AEMET had not published at issuance. This is not a forecast for tomorrow."
+          },
+          "expectedPublication": {
+            "type": "string",
+            "format": "date",
+            "description": "Approximate AEMET publication date, around D + 4."
+          },
+          "inputs": {
+            "type": "array",
+            "description": "Observations for this variable from L - 6 through L, oldest first.",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["date", "observedC"],
+              "properties": {
+                "date": {"type": "string", "format": "date"},
+                "observedC": {
+                  "type": ["number", "null"],
+                  "description": "Null means absent; zero is a valid observation."
+                }
+              }
+            }
+          },
+          "predictions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["model", "family", "predictedC", "typicalErrorC", "extremeWarning"],
+              "properties": {
+                "model": {"type": "string", "enum": ["M0", "M1"]},
+                "family": {"enum": ["ridge", "hgb", null]},
+                "predictedC": {"type": "number"},
+                "typicalErrorC": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Test MAE for this model and variable."
+                },
+                "extremeWarning": {"type": "boolean"}
+              },
+              "if": {"properties": {"model": {"const": "M0"}}},
+              "then": {"properties": {"family": {"const": null}}},
+              "else": {"properties": {"family": {"enum": ["ridge", "hgb"]}}}
+            }
+          },
+          "verification": {
+            "type": ["object", "null"],
+            "description": "Null while the observation is unavailable.",
+            "additionalProperties": false,
+            "required": ["observedC", "errors"],
+            "properties": {
+              "observedC": {"type": "number"},
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["model", "family", "absErrorC"],
+                  "properties": {
+                    "model": {"type": "string", "enum": ["M0", "M1"]},
+                    "family": {"enum": ["ridge", "hgb", null]},
+                    "absErrorC": {"type": "number", "minimum": 0}
+                  },
+                  "if": {"properties": {"model": {"const": "M0"}}},
+                  "then": {"properties": {"family": {"const": null}}},
+                  "else": {"properties": {"family": {"enum": ["ridge", "hgb"]}}}
+                }
+              }
+            }
+          }
+        }
+      },
+      "Estimates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["estimates", "lastAttempt"],
+        "properties": {
+          "estimates": {
+            "type": "array",
+            "description": "Estimates ordered by issuedAt from most recent to oldest.",
+            "items": {"$ref": "#/components/schemas/Estimate"}
+          },
+          "lastAttempt": {
+            "type": ["object", "null"],
+            "description": "Most recent failed issuance attempt for the station and horizon, shared by both variables. Null if there are no failed attempts.",
+            "additionalProperties": false,
+            "required": ["attemptedAt", "reason", "message"],
+            "properties": {
+              "attemptedAt": {"type": "string", "format": "date-time"},
+              "reason": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code", "date", "variable"],
+                "properties": {
+                  "code": {"type": "string", "enum": ["missing_input", "no_published_data"]},
+                  "date": {
+                    "type": ["string", "null"],
+                    "format": "date",
+                    "description": "First date with missing inputs; null if no published day has both observations."
+                  },
+                  "variable": {
+                    "enum": ["tmin", "tmax", null],
+                    "description": "The sole missing variable for that date; null if both are missing or there is no date."
+                  }
+                }
+              },
+              "message": {"type": "string"}
+            }
           }
         }
       },

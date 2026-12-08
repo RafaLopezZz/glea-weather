@@ -14,6 +14,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,7 +22,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectReader;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Sirve los datos exportados del visor sin recalcularlos. */
@@ -34,10 +37,13 @@ class ViewerController {
 
     private final Path root;
     private final JsonMapper json;
+    private final ObjectReader estimateJson;
 
     ViewerController(@Value("${glea.viewer-root}") String root, JsonMapper json) {
         this.root = Path.of(root).toAbsolutePath().normalize();
         this.json = json;
+        this.estimateJson = json.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS,
+                DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY);
     }
 
     @GetMapping("/runs")
@@ -79,6 +85,79 @@ class ViewerController {
             throw new IllegalStateException("Export context does not match the request.");
         }
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(bytes);
+    }
+
+    @GetMapping("/estimates/latest")
+    ResponseEntity<byte[]> latestEstimate(@RequestParam MultiValueMap<String, String> params) throws IOException {
+        return estimateExport(params, false);
+    }
+
+    @GetMapping("/estimates")
+    ResponseEntity<byte[]> estimates(@RequestParam MultiValueMap<String, String> params) throws IOException {
+        return estimateExport(params, true);
+    }
+
+    private ResponseEntity<byte[]> estimateExport(MultiValueMap<String, String> params, boolean history)
+            throws IOException {
+        List<String> variables = params.getOrDefault("variable", List.of());
+        if (!List.of("7211B").equals(params.get("stationId")) || !List.of("1").equals(params.get("horizonDays"))
+                || variables.size() != 1 || !List.of("tmin", "tmax").contains(variables.getFirst())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        String variable = variables.getFirst();
+        byte[] bytes;
+        try {
+            bytes = read(Path.of("estimates", variable, history ? "history.json" : "latest.json"));
+        } catch (NoSuchFileException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        JsonNode payload = estimateJson.readTree(bytes);
+        if (history) {
+            JsonNode estimates = payload.path("estimates");
+            if (!payload.isObject() || payload.size() != 2 || !estimates.isArray()
+                    || !validLastAttempt(payload.path("lastAttempt"))) {
+                throw new IllegalStateException("The estimate history export is invalid.");
+            }
+            for (JsonNode estimate : estimates) {
+                validateEstimate(estimate, variable);
+            }
+        } else {
+            validateEstimate(payload, variable);
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(bytes);
+    }
+
+    private static void validateEstimate(JsonNode estimate, String variable) {
+        // El exportador valida el esquema completo; aquí se comprueban la forma externa y el contexto.
+        JsonNode verification = estimate.path("verification");
+        if (!estimate.isObject() || estimate.size() != 11 || !estimate.path("inputs").isArray()
+                || !estimate.path("predictions").isArray() || !(verification.isNull() || verification.isObject())
+                || List.of("estimateId", "acquisitionRunId", "trainingRunId", "issuedAt", "dataCutoff", "targetDate",
+                        "expectedPublication").stream().anyMatch(field -> estimate.path(field).stringValue() == null)) {
+            throw new IllegalStateException("The estimate export is invalid.");
+        }
+        JsonNode context = estimate.path("context");
+        if (!context.isObject() || context.size() != 3 || !matchesStationAndHorizon(context, "7211B")
+                || !variable.equals(context.path("variable").stringValue())) {
+            throw new IllegalStateException("Estimate export context does not match the request.");
+        }
+    }
+
+    private static boolean validLastAttempt(JsonNode attempt) {
+        if (attempt.isNull()) {
+            return true;
+        }
+        JsonNode reason = attempt.path("reason");
+        JsonNode date = reason.path("date");
+        JsonNode variable = reason.path("variable");
+        String code = reason.path("code").stringValue();
+        String missingVariable = variable.stringValue();
+        return attempt.isObject() && attempt.size() == 3 && attempt.path("attemptedAt").stringValue() != null
+                && attempt.path("message").stringValue() != null && reason.isObject() && reason.size() == 3
+                && ("missing_input".equals(code) || "no_published_data".equals(code))
+                && (date.isNull() || date.stringValue() != null)
+                && (variable.isNull() || "tmin".equals(missingVariable) || "tmax".equals(missingVariable));
     }
 
     private static void validateContext(String stationId, String horizonDays, String split, String variable) {

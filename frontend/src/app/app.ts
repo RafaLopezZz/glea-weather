@@ -3,16 +3,17 @@ import { CONFIG, DATA } from './data/adapters';
 import { Context, Evaluation, Predictions, Run, Split, Variable } from './data/models';
 import { PredictionsPanel } from './predictions';
 import { EvaluationPanel } from './evaluation';
+import { EstimatesPanel } from './estimates';
 
 @Component({
   selector: 'gw-app',
-  imports: [PredictionsPanel, EvaluationPanel],
+  imports: [PredictionsPanel, EvaluationPanel, EstimatesPanel],
   templateUrl: './app.html',
 })
 export class App implements OnDestroy {
   readonly config = inject(CONFIG);
   private readonly data = inject(DATA);
-  readonly view = signal<'predictions' | 'evaluation'>('predictions');
+  readonly view = signal<'predictions' | 'evaluation' | 'estimates'>('predictions');
   readonly context = signal<Context>({ runId: '', stationId: '7211B', horizonDays: 1, split: 'test', variable: 'tmax' });
   readonly runs = signal<Run[]>([]);
   readonly predictions = signal<Predictions | null>(null);

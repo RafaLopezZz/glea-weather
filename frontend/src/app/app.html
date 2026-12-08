@@ -1,5 +1,5 @@
 <a class="skip-link" href="#content">Saltar al contenido</a>
-<div class="notice-strip"><div class="notice-inner"><span class="demo-banner" role="note">{{ config.mode === 'mock' ? 'Datos simulados · No es un pronóstico en directo' : 'Modo HTTP · Evaluación retrospectiva · No es un pronóstico en directo' }}</span><span class="phase-label">VISOR · FASE 01</span></div></div>
+<div class="notice-strip"><div class="notice-inner"><span class="demo-banner" role="note">{{ config.mode === 'mock' ? 'Datos simulados · No es un pronóstico en directo' : view() === 'estimates' ? 'Modo HTTP · Estimación retrospectiva' : 'Modo HTTP · Evaluación retrospectiva · No es un pronóstico en directo' }}</span><span class="phase-label">VISOR · FASE 01</span></div></div>
 <header class="site-header">
   <div class="identity-row">
     <a class="brand" href="./" aria-label="Glea Weather, inicio"><img src="isotipo-gleaweather.png" width="52" height="35" alt=""><span><strong>Glea Weather</strong><span>Visor de evaluación retrospectiva meteorológica</span></span></a>
@@ -8,10 +8,15 @@
   <nav aria-label="Principal">
     <button (click)="view.set('predictions')" [class.active]="view() === 'predictions'" [attr.aria-current]="view() === 'predictions' ? 'page' : null">Predicciones</button>
     <button (click)="view.set('evaluation')" [class.active]="view() === 'evaluation'" [attr.aria-current]="view() === 'evaluation' ? 'page' : null">Evaluación</button>
+    <button (click)="view.set('estimates')" [class.active]="view() === 'estimates'" [attr.aria-current]="view() === 'estimates' ? 'page' : null">Estimación</button>
   </nav>
 </header>
 <div class="main-shell">
   <main id="content">
+    @if (view() === 'estimates') {
+      <div class="page-heading"><h1>Estimación</h1><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
+      <gw-estimates [stationId]="context().stationId" [horizonDays]="context().horizonDays" />
+    } @else {
     <div class="page-heading"><div><h1>{{ view() === 'predictions' ? 'Predicciones' : 'Evaluación' }}</h1><p>{{ view() === 'predictions' ? 'Observado y predicho por fecha objetivo. Explora el detalle de cada día.' : 'Comparación de modelos sobre la partición completa, con sus denominadores.' }}</p></div><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
     <section class="context-bar" aria-label="Contexto del experimento">
       <label><span id="run-label">Ejecución</span><select aria-labelledby="run-label" [value]="context().runId" (change)="change($event, 'runId')" [disabled]="state() === 'loading' || !runs().length">@for (run of runs(); track run.runId) {<option [value]="run.runId">{{run.label}}</option>}</select></label>
@@ -30,6 +35,7 @@
         }
       }
     </section>
+    }
     <footer class="page-footer"><span>Glea Weather · Una estación y un horizonte. No extrapolar a otras ubicaciones o plazos.</span><span>7211B / +1 DÍA / V1</span></footer>
   </main>
 </div>
