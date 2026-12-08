@@ -6,6 +6,154 @@
         "horizonDays": 1,
         "variable": "tmax"
       },
+      "estimateId": "24deef48-9e6e-49a9-9c50-dfd3e5300015",
+      "acquisitionRunId": "186f833b-a719-46c4-bef0-3cedbb4a3196",
+      "trainingRunId": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+      "issuedAt": "2026-12-08T20:48:26.122760+00:00",
+      "dataCutoff": "2026-12-05",
+      "targetDate": "2026-12-09",
+      "expectedPublication": "2026-12-13",
+      "leadDays": 4,
+      "targetRole": "tomorrow",
+      "referenceModel": "Ridge-M1",
+      "inputs": [
+        {
+          "date": "2026-11-29",
+          "observedC": 18.0
+        },
+        {
+          "date": "2026-11-30",
+          "observedC": 17.8
+        },
+        {
+          "date": "2026-12-01",
+          "observedC": 17.4
+        },
+        {
+          "date": "2026-12-02",
+          "observedC": 17.6
+        },
+        {
+          "date": "2026-12-03",
+          "observedC": 16.6
+        },
+        {
+          "date": "2026-12-04",
+          "observedC": 17.5
+        },
+        {
+          "date": "2026-12-05",
+          "observedC": 17.2
+        }
+      ],
+      "predictions": [
+        {
+          "model": "M1",
+          "family": "ridge",
+          "predictedC": 17.371100031889718,
+          "typicalErrorC": 2.633196166979209,
+          "extremeWarning": false,
+          "modelSha256": "c715c6e7f20ac8b3eaf1324580ed76511fa57851bc99d3d87f1b9637a580cfae"
+        },
+        {
+          "model": "M1",
+          "family": "hgb",
+          "predictedC": 17.025715063766512,
+          "typicalErrorC": 2.590303612565734,
+          "extremeWarning": false,
+          "modelSha256": "2a75cd7f933e76c0380590b6b37c839cc1431bd236712bdec7f51b3978607c92"
+        },
+        {
+          "model": "M0",
+          "family": null,
+          "predictedC": 17.2,
+          "typicalErrorC": 3.280164158686731,
+          "extremeWarning": false,
+          "modelSha256": null
+        }
+      ],
+      "verification": null
+    },
+    {
+      "context": {
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "variable": "tmax"
+      },
+      "estimateId": "8e7b5e16-73a4-43b6-9552-8b2e60cafac8",
+      "acquisitionRunId": "186f833b-a719-46c4-bef0-3cedbb4a3196",
+      "trainingRunId": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+      "issuedAt": "2026-12-08T20:48:25.995255+00:00",
+      "dataCutoff": "2026-12-05",
+      "targetDate": "2026-12-08",
+      "expectedPublication": "2026-12-12",
+      "leadDays": 3,
+      "targetRole": "today",
+      "referenceModel": "Ridge-M1",
+      "inputs": [
+        {
+          "date": "2026-11-29",
+          "observedC": 18.0
+        },
+        {
+          "date": "2026-11-30",
+          "observedC": 17.8
+        },
+        {
+          "date": "2026-12-01",
+          "observedC": 17.4
+        },
+        {
+          "date": "2026-12-02",
+          "observedC": 17.6
+        },
+        {
+          "date": "2026-12-03",
+          "observedC": 16.6
+        },
+        {
+          "date": "2026-12-04",
+          "observedC": 17.5
+        },
+        {
+          "date": "2026-12-05",
+          "observedC": 17.2
+        }
+      ],
+      "predictions": [
+        {
+          "model": "M1",
+          "family": "ridge",
+          "predictedC": 17.24125694799341,
+          "typicalErrorC": 2.522106340573301,
+          "extremeWarning": false,
+          "modelSha256": "90e057331e71af711ef21f8cfe1fb0920c88902269734d33289172212ef15a95"
+        },
+        {
+          "model": "M1",
+          "family": "hgb",
+          "predictedC": 17.00965754295305,
+          "typicalErrorC": 2.513768797473084,
+          "extremeWarning": false,
+          "modelSha256": "332454ba21d2ad71a09743c1a484b97af54e4f811569f99b3bcba8ff024e7b5d"
+        },
+        {
+          "model": "M0",
+          "family": null,
+          "predictedC": 17.2,
+          "typicalErrorC": 3.1247606019151846,
+          "extremeWarning": false,
+          "modelSha256": null
+        }
+      ],
+      "verification": null
+    },
+    {
+      "context": {
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "variable": "tmax"
+      },
       "estimateId": "b8051081-3fb1-4c8a-a4c3-305410e0a949",
       "acquisitionRunId": "186f833b-a719-46c4-bef0-3cedbb4a3196",
       "trainingRunId": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",

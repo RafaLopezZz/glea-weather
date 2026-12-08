@@ -1,26 +1,26 @@
-2026-12-08T20:20:37.113223+00:00 audit: inicio
-2026-12-08T20:20:37.261238+00:00 audit: correcto
-2026-12-08T20:20:37.261238+00:00 dataset: inicio
-2026-12-08T20:20:37.500458+00:00 dataset: correcto
-2026-12-08T20:20:37.500458+00:00 comparación de hashes: inicio
-2026-12-08T20:20:37.513575+00:00 dataset_tmin.csv SHA-256 congelado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077 regenerado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077
-2026-12-08T20:20:37.513575+00:00 dataset_tmax.csv SHA-256 congelado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e regenerado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e
-2026-12-08T20:20:37.513575+00:00 reproducible: sí
-2026-12-08T20:20:37.513575+00:00 comparación de hashes: correcto
-2026-12-08T20:20:37.513575+00:00 copia de informes: inicio
-2026-12-08T20:20:37.528217+00:00 copia de informes: correcto
-2026-12-08T20:20:37.529219+00:00 selección: omitido (protocolo ya congelado)
-2026-12-08T20:20:37.529219+00:00 freeze: omitido (protocolo ya congelado)
-2026-12-08T20:20:37.529219+00:00 test: omitido (protocolo ya congelado)
-2026-12-08T20:20:37.529219+00:00 plots: inicio
-2026-12-08T20:20:38.267365+00:00 plots: correcto
-2026-12-08T20:20:38.268368+00:00 post_metrics: inicio
-2026-12-08T20:20:38.558019+00:00 post_metrics: correcto
-2026-12-08T20:20:38.558019+00:00 export_viewer: inicio
-2026-12-08T20:20:40.369453+00:00 export_viewer: correcto
-2026-12-08T20:20:40.369453+00:00 posthoc_horizons: inicio
-2026-12-08T20:21:02.145500+00:00 posthoc_horizons: correcto
-2026-12-08T20:21:02.145500+00:00 manifiestos de modelos: inicio
-2026-12-08T20:21:02.148509+00:00 manifiestos de modelos: correcto
-2026-12-08T20:21:02.148509+00:00 figuras narrativas: inicio
-2026-12-08T20:21:04.610603+00:00 figuras narrativas: correcto
+2026-12-08T20:54:25.822534+00:00 audit: inicio
+2026-12-08T20:54:25.970310+00:00 audit: correcto
+2026-12-08T20:54:25.970310+00:00 dataset: inicio
+2026-12-08T20:54:26.214610+00:00 dataset: correcto
+2026-12-08T20:54:26.214610+00:00 comparación de hashes: inicio
+2026-12-08T20:54:26.226611+00:00 dataset_tmin.csv SHA-256 congelado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077 regenerado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077
+2026-12-08T20:54:26.226611+00:00 dataset_tmax.csv SHA-256 congelado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e regenerado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e
+2026-12-08T20:54:26.226611+00:00 reproducible: sí
+2026-12-08T20:54:26.226611+00:00 comparación de hashes: correcto
+2026-12-08T20:54:26.226611+00:00 copia de informes: inicio
+2026-12-08T20:54:26.235152+00:00 copia de informes: correcto
+2026-12-08T20:54:26.236151+00:00 selección: omitido (protocolo ya congelado)
+2026-12-08T20:54:26.236151+00:00 freeze: omitido (protocolo ya congelado)
+2026-12-08T20:54:26.236151+00:00 test: omitido (protocolo ya congelado)
+2026-12-08T20:54:26.236151+00:00 plots: inicio
+2026-12-08T20:54:26.966264+00:00 plots: correcto
+2026-12-08T20:54:26.966264+00:00 post_metrics: inicio
+2026-12-08T20:54:27.255206+00:00 post_metrics: correcto
+2026-12-08T20:54:27.256208+00:00 export_viewer: inicio
+2026-12-08T20:54:29.096902+00:00 export_viewer: correcto
+2026-12-08T20:54:29.096902+00:00 posthoc_horizons: inicio
+2026-12-08T20:54:50.939357+00:00 posthoc_horizons: correcto
+2026-12-08T20:54:50.939357+00:00 manifiestos de modelos: inicio
+2026-12-08T20:54:50.942505+00:00 manifiestos de modelos: correcto
+2026-12-08T20:54:50.942505+00:00 figuras narrativas: inicio
+2026-12-08T20:54:53.403173+00:00 figuras narrativas: correcto

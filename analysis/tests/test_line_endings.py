@@ -51,8 +51,10 @@ def registered_hashes() -> list[tuple[str, str, str]]:
         rows.append((f"reports/dataset_{target}.csv", digest, "post_metrics.json"))
     with (REPORTS / "estimates" / "estimates.jsonl").open(encoding="utf-8") as file:
         for number, line in enumerate(file, start=1):
-            rows.append(("models/models_manifest.json", json.loads(line)["models_manifest_sha256"],
-                         f"estimates.jsonl:{number}"))
+            entry = json.loads(line)
+            # Las emisiones anteriores a 1.2.0 no registran el fichero: usaron el manifiesto original.
+            rows.append((entry.get("models_manifest_file", "models/models_manifest.json"),
+                         entry["models_manifest_sha256"], f"estimates.jsonl:{number}"))
     for figure in _json(REPORTS / "figures" / "story" / "index.json")["figures"]:
         for kind, name in figure["files"].items():
             rows.append((f"reports/figures/story/{name}", figure["sha256"][kind], "index.json"))

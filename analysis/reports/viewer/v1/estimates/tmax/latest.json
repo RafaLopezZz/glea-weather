@@ -4,15 +4,15 @@
     "horizonDays": 1,
     "variable": "tmax"
   },
-  "estimateId": "b8051081-3fb1-4c8a-a4c3-305410e0a949",
+  "estimateId": "24deef48-9e6e-49a9-9c50-dfd3e5300015",
   "acquisitionRunId": "186f833b-a719-46c4-bef0-3cedbb4a3196",
   "trainingRunId": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
-  "issuedAt": "2026-12-08T17:28:40.059969+00:00",
+  "issuedAt": "2026-12-08T20:48:26.122760+00:00",
   "dataCutoff": "2026-12-05",
-  "targetDate": "2026-12-07",
-  "expectedPublication": "2026-12-11",
-  "leadDays": 2,
-  "targetRole": null,
+  "targetDate": "2026-12-09",
+  "expectedPublication": "2026-12-13",
+  "leadDays": 4,
+  "targetRole": "tomorrow",
   "referenceModel": "Ridge-M1",
   "inputs": [
     {
@@ -48,24 +48,24 @@
     {
       "model": "M1",
       "family": "ridge",
-      "predictedC": 17.26983814795218,
-      "typicalErrorC": 2.3914188834329364,
+      "predictedC": 17.371100031889718,
+      "typicalErrorC": 2.633196166979209,
       "extremeWarning": false,
-      "modelSha256": "dcf20f59abc0bfc87a89b56b39d9b24df1ce0fcf89aa560c5b8525bfdd8058ba"
+      "modelSha256": "c715c6e7f20ac8b3eaf1324580ed76511fa57851bc99d3d87f1b9637a580cfae"
     },
     {
       "model": "M1",
       "family": "hgb",
-      "predictedC": 17.016607577001817,
-      "typicalErrorC": 2.3820319655217554,
+      "predictedC": 17.025715063766512,
+      "typicalErrorC": 2.590303612565734,
       "extremeWarning": false,
-      "modelSha256": "36516464bee06aefe8d2fede45cfb4afc31ea21cb990c73883adb8d2194f48a0"
+      "modelSha256": "2a75cd7f933e76c0380590b6b37c839cc1431bd236712bdec7f51b3978607c92"
     },
     {
       "model": "M0",
       "family": null,
       "predictedC": 17.2,
-      "typicalErrorC": 2.8244870041039674,
+      "typicalErrorC": 3.280164158686731,
       "extremeWarning": false,
       "modelSha256": null
     }
