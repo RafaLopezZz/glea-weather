@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Glea Weather Viewer API (proposed)",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "description": "Retrospective viewer. Proposed contract, not an implemented Spring Boot API. Temperatures and errors are in degrees Celsius. Period boundaries are inclusive target dates."
   },
   "servers": [
@@ -206,7 +206,7 @@
     "/estimates/latest": {
       "get": {
         "operationId": "getLatestEstimate",
-        "summary": "Read the most recent estimate for a past day whose observation had not yet been published by AEMET.",
+        "summary": "Read the most recent estimate for a day whose observation had not yet been published by AEMET: today or tomorrow since 1.2.0, a past day before. Not an official forecast.",
         "parameters": [
           {"$ref": "#/components/parameters/stationId"},
           {"$ref": "#/components/parameters/horizonDays"},
@@ -859,7 +859,8 @@
         "additionalProperties": false,
         "required": [
           "context", "estimateId", "acquisitionRunId", "trainingRunId", "issuedAt",
-          "dataCutoff", "targetDate", "expectedPublication", "inputs", "predictions", "verification"
+          "dataCutoff", "targetDate", "expectedPublication", "inputs", "predictions", "verification",
+          "leadDays", "targetRole", "referenceModel"
         ],
         "properties": {
           "context": {"$ref": "#/components/schemas/EstimateContext"},
@@ -875,7 +876,21 @@
           "targetDate": {
             "type": "string",
             "format": "date",
-            "description": "D = L + 2, a day already past whose observation AEMET had not published at issuance. This is not a forecast for tomorrow."
+            "description": "D = L + leadDays, a day whose observation AEMET had not published at issuance. Not an official forecast."
+          },
+          "leadDays": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 5,
+            "description": "k = D - L in calendar days. The estimate uses the direct model trained for this k. Emissions before 1.2.0 used k = 2."
+          },
+          "targetRole": {
+            "enum": ["today", "tomorrow", null],
+            "description": "D relative to the issuance date T in Europe/Madrid: today (D = T) or tomorrow (D = T + 1). Null only for retrospective emissions issued before 1.2.0."
+          },
+          "referenceModel": {
+            "const": "Ridge-M1",
+            "description": "Model whose entry in predictions supplies the headline value and typical error."
           },
           "expectedPublication": {
             "type": "string",
@@ -905,7 +920,7 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["model", "family", "predictedC", "typicalErrorC", "extremeWarning"],
+              "required": ["model", "family", "predictedC", "typicalErrorC", "extremeWarning", "modelSha256"],
               "properties": {
                 "model": {"type": "string", "enum": ["M0", "M1"]},
                 "family": {"enum": ["ridge", "hgb", null]},
@@ -913,13 +928,18 @@
                 "typicalErrorC": {
                   "type": "number",
                   "minimum": 0,
-                  "description": "Test MAE for this model and variable."
+                  "description": "Test MAE (2024-2025) of this model and variable for the estimate's leadDays k. For M0 it is the MAE of M0(k), the value observed at D - k."
                 },
-                "extremeWarning": {"type": "boolean"}
+                "extremeWarning": {"type": "boolean"},
+                "modelSha256": {
+                  "type": ["string", "null"],
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "SHA-256 of the model file used. Null only for M0, which has no file."
+                }
               },
               "if": {"properties": {"model": {"const": "M0"}}},
-              "then": {"properties": {"family": {"const": null}}},
-              "else": {"properties": {"family": {"enum": ["ridge", "hgb"]}}}
+              "then": {"properties": {"family": {"const": null}, "modelSha256": {"const": null}}},
+              "else": {"properties": {"family": {"enum": ["ridge", "hgb"]}, "modelSha256": {"type": "string"}}}
             }
           },
           "verification": {
@@ -971,11 +991,15 @@
                 "additionalProperties": false,
                 "required": ["code", "date", "variable"],
                 "properties": {
-                  "code": {"type": "string", "enum": ["missing_input", "no_published_data"]},
+                  "code": {
+                    "type": "string",
+                    "enum": ["missing_input", "no_published_data", "lead_not_supported", "already_observed"],
+                    "description": "lead_not_supported: k = 1 or k > 5. already_observed: k <= 0, the observation for D is already published."
+                  },
                   "date": {
                     "type": ["string", "null"],
                     "format": "date",
-                    "description": "First date with missing inputs; null if no published day has both observations."
+                    "description": "First date with missing inputs; null for every other code."
                   },
                   "variable": {
                     "enum": ["tmin", "tmax", null],

@@ -1333,6 +1333,7 @@
         "dataCutoff": "2026-12-04",
         "targetDate": "2026-12-06",
         "expectedPublication": "2026-12-10",
+        "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
         "inputs": [
           {"date": "2026-11-28", "observedC": 11},
           {"date": "2026-11-29", "observedC": 10},
@@ -1343,9 +1344,9 @@
           {"date": "2026-12-04", "observedC": 8}
         ],
         "predictions": [
-          {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false},
-          {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
-          {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false}
+          {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+          {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+          {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false, "modelSha256": null}
         ],
         "verification": null
       },
@@ -1358,6 +1359,7 @@
         "dataCutoff": "2026-12-04",
         "targetDate": "2026-12-06",
         "expectedPublication": "2026-12-10",
+        "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
         "inputs": [
           {"date": "2026-11-28", "observedC": 20},
           {"date": "2026-11-29", "observedC": 19},
@@ -1368,9 +1370,9 @@
           {"date": "2026-12-04", "observedC": 16}
         ],
         "predictions": [
-          {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false},
-          {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
-          {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false}
+          {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+          {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+          {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false, "modelSha256": null}
         ],
         "verification": null
       }
@@ -1387,6 +1389,7 @@
             "dataCutoff": "2026-12-04",
             "targetDate": "2026-12-06",
             "expectedPublication": "2026-12-10",
+            "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
             "inputs": [
               {"date": "2026-11-28", "observedC": 11},
               {"date": "2026-11-29", "observedC": 10},
@@ -1397,9 +1400,9 @@
               {"date": "2026-12-04", "observedC": 8}
             ],
             "predictions": [
-              {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false},
-              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
-              {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false}
+              {"model": "M1", "family": "ridge", "predictedC": 7, "typicalErrorC": 1.5, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+              {"model": "M0", "family": null, "predictedC": 8, "typicalErrorC": 2.1, "extremeWarning": false, "modelSha256": null}
             ],
             "verification": null
           },
@@ -1412,6 +1415,7 @@
             "dataCutoff": "2026-11-29",
             "targetDate": "2026-12-01",
             "expectedPublication": "2026-12-05",
+            "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
             "inputs": [
               {"date": "2026-11-23", "observedC": 12},
               {"date": "2026-11-24", "observedC": 11},
@@ -1422,9 +1426,9 @@
               {"date": "2026-11-29", "observedC": 10}
             ],
             "predictions": [
-              {"model": "M1", "family": "ridge", "predictedC": 9, "typicalErrorC": 1.5, "extremeWarning": false},
-              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false},
-              {"model": "M0", "family": null, "predictedC": 10, "typicalErrorC": 2.1, "extremeWarning": false}
+              {"model": "M1", "family": "ridge", "predictedC": 9, "typicalErrorC": 1.5, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+              {"model": "M1", "family": "hgb", "predictedC": 8, "typicalErrorC": 1.7, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+              {"model": "M0", "family": null, "predictedC": 10, "typicalErrorC": 2.1, "extremeWarning": false, "modelSha256": null}
             ],
             "verification": {
               "observedC": 9,
@@ -1453,6 +1457,7 @@
             "dataCutoff": "2026-12-04",
             "targetDate": "2026-12-06",
             "expectedPublication": "2026-12-10",
+            "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
             "inputs": [
               {"date": "2026-11-28", "observedC": 20},
               {"date": "2026-11-29", "observedC": 19},
@@ -1463,9 +1468,9 @@
               {"date": "2026-12-04", "observedC": 16}
             ],
             "predictions": [
-              {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false},
-              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
-              {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false}
+              {"model": "M1", "family": "ridge", "predictedC": 15, "typicalErrorC": 1.8, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+              {"model": "M0", "family": null, "predictedC": 16, "typicalErrorC": 2.5, "extremeWarning": false, "modelSha256": null}
             ],
             "verification": null
           },
@@ -1478,6 +1483,7 @@
             "dataCutoff": "2026-11-29",
             "targetDate": "2026-12-01",
             "expectedPublication": "2026-12-05",
+            "leadDays": 2, "targetRole": null, "referenceModel": "Ridge-M1",
             "inputs": [
               {"date": "2026-11-23", "observedC": 21},
               {"date": "2026-11-24", "observedC": 20},
@@ -1488,9 +1494,9 @@
               {"date": "2026-11-29", "observedC": 19}
             ],
             "predictions": [
-              {"model": "M1", "family": "ridge", "predictedC": 18, "typicalErrorC": 1.8, "extremeWarning": false},
-              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false},
-              {"model": "M0", "family": null, "predictedC": 19, "typicalErrorC": 2.5, "extremeWarning": false}
+              {"model": "M1", "family": "ridge", "predictedC": 18, "typicalErrorC": 1.8, "extremeWarning": false, "modelSha256": "12d97504bef723cbb3961616e16c7a0c4aa584ecb35f85fc8399ffd1410b82d2"},
+              {"model": "M1", "family": "hgb", "predictedC": 17, "typicalErrorC": 2, "extremeWarning": false, "modelSha256": "76915bc70fcf3ee3be184a67ef150f0b70eacd57e06ad9b51b758a443111d614"},
+              {"model": "M0", "family": null, "predictedC": 19, "typicalErrorC": 2.5, "extremeWarning": false, "modelSha256": null}
             ],
             "verification": {
               "observedC": 17,

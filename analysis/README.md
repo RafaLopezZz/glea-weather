@@ -46,6 +46,28 @@ Para calcular el sesgo, la habilidad frente a M0 y el MAE por estación y en ext
 
 Los datasets y las predicciones congeladas no se sobrescriben. El módulo comprueba por SHA-256 ambos datasets congelados y también las predicciones si el protocolo registra su hash; si no lo registra, anota el hash calculado sin modificar el protocolo. Solo escribe las salidas `post_*` en `reports/` y `figures/`. Los extremos con menos de 20 fechas se marcan como muestra pequeña y no llevan intervalo de confianza. `run_all.py` ejecuta este paso después de las figuras cuando existe el protocolo congelado. Las métricas nuevas no intervienen en la selección ni en la conclusión principal.
 
+## Análisis posterior por desfase
+
+Mide cuánto cambia la ventaja sobre la persistencia cuando la fecha estimada D se aleja de la última fecha con datos L (desfase `k = D − L`, en días naturales). Desde `analysis/`:
+
+```powershell
+.\.venv\Scripts\python -m glea.horizons
+```
+
+Para cada k ∈ {2, 3, 4, 5} se construye un dataset con entradas L, L−1, …, L−6 y se entrena un modelo directo que estima D. No es recursivo: nunca usa la estimación de un día intermedio. Solo se evalúan M0(k) (el valor observado en D − k) y M1, con Ridge y HGB. Se aplica la regla de ausentes del protocolo: las fechas sin precipitación en la ventana también se descartan, aunque M1 no la use. La selección usa la rejilla congelada en validación; los modelos se reajustan con entrenamiento y validación y se hace una única evaluación en test por k. Con k = 2, el comando exige reproducir el dataset, los hiperparámetros y las métricas del test congelado (tolerancia de 1e-9).
+
+Las salidas están en `reports/posthoc-horizons/`: `horizons.csv` (k, variable, modelo, N, MAE, RMSE, habilidad frente a M0, y ΔMAE M1 − M0 con su IC del 95 % por bootstrap pareado), `horizons.md`, `horizons.json`, `selection.csv`, `predictions.csv` y `lead_contrasts.csv`. Este último compara k = 5 con k = 2 sobre las fechas comunes, con bootstrap pareado: el cambio de habilidad de Ridge-M1 y la diferencia entre lo que crece el MAE de M0 y lo que crece el de Ridge-M1. Los doce modelos finales de k = 3, 4 y 5 (`<objetivo>-<familia>-M1-k<k>.joblib`) se registran con `lead_days` y su SHA-256 en `models/models_manifest_posthoc.json`, cuya cabecera indica que son de un análisis posterior al congelado. `models/models_manifest.json` no cambia: los modelos de k = 2 solo salen de ese manifiesto, los de k ≥ 3 solo del posterior, y ningún modelo puede aparecer en los dos. `run_all.py` ejecuta este paso al final y después verifica ambos manifiestos. Si las salidas ya existen, solo comprueba que el resultado regenerado coincide byte a byte y que los modelos conservan su hash.
+
+## Figuras con narrativa
+
+Desde `analysis/`, sin conectar a la base de datos ni reajustar modelos:
+
+```powershell
+.\.venv\Scripts\python -m glea.story
+```
+
+Genera siete figuras (F1–F7) a partir de `audit.json`, `test_predictions.csv`, `test_results.csv` y `posthoc-horizons/`. El título de cada figura enuncia la conclusión, el subtítulo indica el periodo y N, y el pie cita la fuente. Los intervalos se calculan por bootstrap sobre las predicciones ya publicadas, con los mismos B y semilla que el protocolo. Las salidas están en `reports/figures/story/`: SVG para la web, PNG de 1600 × 900 para diapositivas y memoria, e `index.json` (id, orden, sección, título, subtítulo, pie, ficheros y SHA-256), validado contra `docs/viewer/story-index.schema.json`. `run_all.py` regenera las figuras al final. No forman parte de la evidencia congelada, así que sus hashes se registran en `index.json` y no se comprueban.
+
 ## Exploración de precipitación y rejilla HGB
 
 Desde `analysis/`, ejecuta este análisis por separado del protocolo:
@@ -85,27 +107,36 @@ Si `models/` ya existe, se comprueba su integridad y se reutiliza sin sobrescrib
 
 ## Emitir y verificar estimaciones
 
-La estimación corresponde a **un día ya pasado cuyo dato AEMET aún no ha publicado**; no es un pronóstico de mañana. Desde `analysis/`, sustituye los marcadores por los UUID de los runs de adquisición:
+La estimación es para **hoy y mañana** con los últimos datos que AEMET ha publicado. **No es un pronóstico oficial.** Desde `analysis/`, sustituye los marcadores por los UUID de los runs de adquisición:
 
 ```powershell
 .\.venv\Scripts\python -m glea.estimate --run <uuid_del_run_nuevo>
 .\.venv\Scripts\python -m glea.estimate --verify --run <uuid_del_run_mas_reciente>
 ```
 
-La emisión usa los siete días hasta el último con ambas temperaturas numéricas. Estima dos días después de ese corte y sitúa la publicación aproximada cuatro días después de la fecha estimada. No reentrena: informa de Ridge-M1, HGB-M1 y M0 con el MAE de test de cada uno. Si falta algún dato de la ventana, no retrocede a otra.
+T es la fecha actual en Europe/Madrid y L, la última fecha con Tmin y Tmax numéricas, común a las dos variables. Para cada objetivo D ∈ {T (`today`), T + 1 (`tomorrow`)}, el desfase es k = D − L:
 
-En `reports/estimates/`, los tres registros JSONL solo añaden líneas:
+- k ∈ {2, 3, 4, 5}: se emite con el modelo directo de ese k. El de k = 2 sale de `models/models_manifest.json` y los de k ≥ 3, de `models/models_manifest_posthoc.json`. El error típico de cada modelo es su MAE de test para ese k: `test_results.csv` para k = 2 y `posthoc-horizons/horizons.csv` para k ≥ 3. También se aplica a M0, el valor observado en L.
+- k = 1 o k > 5: no se emite (`lead_not_supported`).
+- k ≤ 0: no se emite (`already_observed`), porque el dato de D ya está publicado.
+- Si falta cualquier valor de la ventana L−6…L, no se emite ningún objetivo (`missing_input`) y no se retrocede a otra ventana.
 
-- `estimates.jsonl`: una emisión por run y fecha objetivo. `inputs` es una lista ordenada de `{date, tmin, tmax}`; `predictions` contiene listas por variable de `{model, family, predicted_c, typical_error_c, extreme_warning}`. `family` es `null` para M0.
-- `attempts.jsonl`: fecha del intento, run, corte, objetivo y motivo si faltan datos para emitir. Las nuevas líneas incluyen `reason_code` (`missing_input` o `no_published_data`) y `missing`: lista de `{date, variables}` ordenada por fecha, vacía si no hay ningún día con ambas observaciones.
+No reentrena. El comando termina con error solo si no emite ningún objetivo, y no se puede emitir dos veces para el mismo run, la misma fecha objetivo y el mismo rol. Ridge-M1 es el modelo de referencia (`reference_model`).
+
+En `reports/estimates/`, los tres registros JSONL solo añaden líneas y se escriben en LF:
+
+- `estimates.jsonl`: una emisión por run, fecha objetivo y rol. Desde el contrato 1.2.0 incluye `contract_version`, `target_role`, `lead_days`, `reference_model`, `models_manifest_file` y `models_manifest_sha256`. `inputs` es una lista ordenada de `{date, tmin, tmax}`; `predictions` contiene listas por variable de `{model, family, predicted_c, typical_error_c, extreme_warning, model_sha256}`. `family` y `model_sha256` son `null` para M0. La primera emisión (8-dic, 17:28:40 UTC) es anterior a 1.2.0 y no tiene rol ni desfase.
+- `attempts.jsonl`: fecha del intento, run, corte, objetivo, rol, desfase y motivo cuando no se emite. `reason_code` es `missing_input`, `no_published_data`, `lead_not_supported` o `already_observed`; `missing` es la lista de `{date, variables}` ordenada por fecha, vacía salvo con `missing_input`.
 - `verifications.jsonl`: una verificación por `estimate_id` cuando el run contiene ambas temperaturas observadas. `observed_c` contiene `tmin` y `tmax`; `absolute_errors_c` contiene listas por variable de `{model, family, abs_error_c}`. Si falta una observación, la emisión sigue pendiente.
 
-`glea.export_viewer` lee las emisiones, verificaciones e intentos sin modificar los registros. Publica con el resto del visor `reports/viewer/v1/estimates/{tmin,tmax}/history.json` (emisiones en orden descendente y el mismo `lastAttempt` para ambas variables) y `latest.json` (solo si hay emisiones). Sin emisiones ni intentos fallidos, cada historial contiene `{"estimates":[],"lastAttempt":null}`. Una verificación duplicada o sin emisión, o un intento sin `reason_code`, impiden publicar y dejan intacta la salida anterior.
+`glea.export_viewer` lee las emisiones, verificaciones e intentos sin modificar los registros. Publica con el resto del visor `reports/viewer/v1/estimates/{tmin,tmax}/history.json` (emisiones en orden descendente y el mismo `lastAttempt` para ambas variables) y `latest.json` (solo si hay emisiones). Sin emisiones ni intentos fallidos, cada historial contiene `{"estimates":[],"lastAttempt":null}`. Una verificación duplicada o sin emisión, o un intento sin `reason_code`, impiden publicar y dejan intacta la salida anterior. Cada cuerpo incluye `leadDays`, `targetRole`, `referenceModel` y el `modelSha256` de cada predicción, que se comprueban contra el manifiesto registrado en la emisión. Si el manifiesto no conserva el hash registrado, no se publica. `targetRole` solo puede ser `null` en emisiones anteriores a 1.2.0, con `issued_at` igual o anterior a 2026-12-08T17:28:40.059969Z.
 
 ## Salidas y pruebas
 
 - `reports/`: auditoría, datasets, resumen de descartes, selección, protocolo congelado, resultados y predicciones del test, y registro de ejecución en UTC.
 - `figures/`: residuos de Ridge en el tiempo, predicción frente a observación de Ridge-M1 (`FIGURE_MODEL`) para ambas temperaturas y correlaciones de retardos calculadas solo con entrenamiento. El pie de la figura identifica Ridge-M1 como el modelo recomendado e indica que Ridge-M2 es visualmente indistinguible.
+
+Los ficheros de texto cuyo SHA-256 se registra en otro fichero (datasets, protocolo, predicciones del test, manifiestos, `posthoc-horizons/` y SVG de `figures/story/`) se escriben siempre en CRLF con `glea/textio.py`, sea cual sea el sistema operativo. Los registros `estimates/*.jsonl` se escriben en LF. `tests/test_line_endings.py` comprueba los hashes registrados y estos finales de línea.
 
 Las pruebas con pytest no necesitan conexión a la base de datos:
 

@@ -11,6 +11,9 @@
   "dataCutoff": "2026-12-05",
   "targetDate": "2026-12-07",
   "expectedPublication": "2026-12-11",
+  "leadDays": 2,
+  "targetRole": null,
+  "referenceModel": "Ridge-M1",
   "inputs": [
     {
       "date": "2026-11-29",
@@ -47,21 +50,24 @@
       "family": "ridge",
       "predictedC": 17.26983814795218,
       "typicalErrorC": 2.3914188834329364,
-      "extremeWarning": false
+      "extremeWarning": false,
+      "modelSha256": "dcf20f59abc0bfc87a89b56b39d9b24df1ce0fcf89aa560c5b8525bfdd8058ba"
     },
     {
       "model": "M1",
       "family": "hgb",
       "predictedC": 17.016607577001817,
       "typicalErrorC": 2.3820319655217554,
-      "extremeWarning": false
+      "extremeWarning": false,
+      "modelSha256": "36516464bee06aefe8d2fede45cfb4afc31ea21cb990c73883adb8d2194f48a0"
     },
     {
       "model": "M0",
       "family": null,
       "predictedC": 17.2,
       "typicalErrorC": 2.8244870041039674,
-      "extremeWarning": false
+      "extremeWarning": false,
+      "modelSha256": null
     }
   ],
   "verification": null

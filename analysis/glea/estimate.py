@@ -1,10 +1,16 @@
-"""Emisión retrospectiva y verificación diferida de Tmin y Tmax.
+"""Estimación de Tmin y Tmax para hoy y mañana, y verificación diferida.
 
-El registro interno usa fechas ISO 8601. Cada emisión incluye ``inputs``
-(lista ordenada de objetos con date, tmin y tmax) y ``predictions`` (listas
-por variable con model, family, predicted_c, typical_error_c y extreme_warning).
-Cada verificación incluye ``observed_c`` por variable y ``absolute_errors_c``
-(listas por variable con model, family y abs_error_c).
+T es la fecha actual en Europe/Madrid y L, la última fecha con Tmin y Tmax
+numéricas en el run. Para cada objetivo D ∈ {T, T + 1}, k = D − L. Solo se emite
+si k ∈ {2, 3, 4, 5}, con el modelo directo de ese k y su MAE de test como error
+típico. No es un pronóstico oficial.
+
+El registro interno usa fechas ISO 8601 y solo añade líneas. Cada emisión
+incluye ``inputs`` (lista ordenada de objetos con date, tmin y tmax) y
+``predictions`` (listas por variable con model, family, predicted_c,
+typical_error_c, extreme_warning y model_sha256). Cada verificación incluye
+``observed_c`` por variable y ``absolute_errors_c`` (listas por variable con
+model, family y abs_error_c).
 """
 
 import argparse
@@ -15,12 +21,18 @@ from datetime import date, datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from pandas import DataFrame
 
 from . import config, dataset, db, final_models, parsing
 
 
+CONTRACT_VERSION = "1.2.0"
+REFERENCE_MODEL = "Ridge-M1"
+SUPPORTED_LEADS = (2, 3, 4, 5)
+ROLES = (("today", 0), ("tomorrow", 1))
+_TIMEZONE = ZoneInfo("Europe/Madrid")
 _TARGETS = ("tmin", "tmax")
 _MODELS = (("M1", "ridge", "Ridge-M1"), ("M1", "hgb", "HGB-M1"), ("M0", None, "M0"))
 
@@ -37,6 +49,10 @@ def _run_uuid(value: str) -> str:
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _madrid_today() -> date:
+    return datetime.now(_TIMEZONE).date()
 
 
 def _entries(path: Path):
@@ -77,29 +93,65 @@ def _missing(observations: dict[date, dict[str, float | None]], days: list[date]
     return missing
 
 
-def _features(records: DataFrame, target_day: date, inputs: list[dict]) -> DataFrame:
-    # Las columnas M1 son comunes a ambos objetivos y no incluyen la observación de D.
-    frame = dataset.build_from_records(records, "tmin", calendar_end=target_day)
-    features = frame.loc[[target_day.isoformat()], dataset.M1_FEATURES]
+def _features(records: DataFrame, target_day: date, inputs: list[dict], lead_days: int) -> DataFrame:
+    # Las columnas M1 son comunes a ambos objetivos y solo usan fechas ≤ L = D − k.
+    frame = dataset.build_from_records(records, "tmin", calendar_end=target_day, lead_days=lead_days)
+    features = frame.loc[[target_day.isoformat()], dataset.m1_features(lead_days)]
     row = features.iloc[0]
-    for lag, item in enumerate(reversed(inputs), start=2):
+    for lag, item in enumerate(reversed(inputs), start=lead_days):
         for target in _TARGETS:
             if row[f"{target}_lag{lag}"] != item[target]:
                 raise ValueError(f"El retardo {target}_lag{lag} no coincide con {item['date']}.")
     return features
 
 
-def _predictions(features: DataFrame, reports: Path) -> dict:
-    fitted = final_models.load_final_models()
-    with (reports / "test_results.csv").open(encoding="utf-8", newline="") as file:
-        mae = {(row["target"], row["model"]): row["mae"] for row in csv.DictReader(file)}
+def _sha256(path: Path) -> str:
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def _lead_models(lead_days: int) -> dict:
+    """Modelos, hashes, errores típicos y manifiesto del k pedido; k = 2 sale solo del manifiesto original."""
+    directory = config.ANALYSIS_ROOT / "models"
+    if lead_days == 2:
+        manifest_name = final_models._MANIFEST
+        fitted = final_models.load_final_models()
+        models = {(target, family): fitted[target, family, "M1"] for target in _TARGETS for family in ("ridge", "hgb")}
+        names = {(target, family): f"{target}-{family}-M1" for target, family in models}
+        with (config.REPORTS_DIR / "test_results.csv").open(encoding="utf-8", newline="") as file:
+            errors = {(row["target"], row["model"]): float(row["mae"]) for row in csv.DictReader(file) if row["model"]}
+    else:
+        manifest_name = final_models._POSTHOC_MANIFEST
+        fitted = final_models.load_lead_models()
+        models = {(target, family): fitted[target, family, lead_days] for target in _TARGETS for family in ("ridge", "hgb")}
+        names = {key: final_models.lead_model_name(*key, lead_days) for key in models}
+        manifest = json.loads((directory / manifest_name).read_text(encoding="utf-8"))
+        horizons = config.REPORTS_DIR / "posthoc-horizons" / "horizons.csv"
+        if _sha256(horizons) != manifest["horizons_sha256"]:
+            raise ValueError(f"horizons.csv no coincide con {manifest_name}.")
+        with horizons.open(encoding="utf-8", newline="") as file:
+            errors = {
+                (row["variable"], row["model"]): float(row["mae"])
+                for row in csv.DictReader(file) if int(row["k"]) == lead_days
+            }
+    manifest_path = directory / manifest_name
+    entries = json.loads(manifest_path.read_text(encoding="utf-8"))["models"]
+    return {
+        "models": models,
+        "model_sha256": {key: entries[name]["sha256"] for key, name in names.items()},
+        "typical_error_c": errors,
+        "manifest_file": f"models/{manifest_name}",
+        "manifest_sha256": _sha256(manifest_path),
+    }
+
+
+def _predictions(features: DataFrame, lead_days: int, resources: dict) -> dict:
     predictions = {}
     for target in _TARGETS:
         predictions[target] = []
         for model, family, label in _MODELS:
             value = (
-                float(features.iloc[0][f"{target}_lag2"]) if family is None
-                else float(fitted[target, family, model].predict(features)[0])
+                float(features.iloc[0][f"{target}_lag{lead_days}"]) if family is None
+                else float(resources["models"][target, family].predict(features)[0])
             )
             extreme = (
                 value > config.EXTREME_TMAX_ABOVE if target == "tmax"
@@ -109,68 +161,91 @@ def _predictions(features: DataFrame, reports: Path) -> dict:
                 "model": model,
                 "family": family,
                 "predicted_c": value,
-                "typical_error_c": float(mae[target, label]),
+                "typical_error_c": resources["typical_error_c"][target, label],
                 "extreme_warning": extreme,
+                "model_sha256": None if family is None else resources["model_sha256"][target, family],
             })
     return predictions
 
 
+def _refusal(lead_days: int | None, missing: list[dict]) -> tuple[str, str] | None:
+    if lead_days is None:
+        return "no_published_data", "No hay ningún día con tmin y tmax numéricos."
+    if lead_days <= 0:
+        return "already_observed", f"El dato de la fecha objetivo ya está publicado (k = {lead_days})."
+    if lead_days not in SUPPORTED_LEADS:
+        return "lead_not_supported", f"No hay modelo para un desfase de {lead_days} días (k admitidos: 2–5)."
+    if missing:
+        details = "; ".join(f"{row['date']}: {', '.join(row['variables'])}" for row in missing)
+        return "missing_input", f"Faltan datos: {details}."
+    return None
+
+
 def _issue(run_id: str, records: DataFrame, directory: Path) -> int:
+    today = _madrid_today()
     observations = _observations(records)
     cutoff = max(
         (day for day, values in observations.items() if None not in values.values()),
         default=None,
     )
-    target_day = cutoff + timedelta(days=2) if cutoff is not None else None
-    target_date = target_day.isoformat() if target_day is not None else None
-    estimates = directory / "estimates.jsonl"
-    if target_date is not None and any(
-        entry["acquisition_run_id"] == run_id and entry["target_date"] == target_date
-        for entry in _entries(estimates)
-    ):
-        print(f"Ya existe una estimación para el run {run_id} y el día {target_date}.")
-        return 0
-
-    days = (
-        [cutoff - timedelta(days=offset) for offset in range(6, -1, -1)]
-        if cutoff is not None else sorted(observations)
-    )
+    days = [cutoff - timedelta(days=offset) for offset in range(6, -1, -1)] if cutoff is not None else []
     missing = _missing(observations, days)
-    if cutoff is None or missing:
-        reason = "No hay ningún día con tmin y tmax numéricos." if cutoff is None else ""
-        if missing:
-            details = "; ".join(f"{row['date']}: {', '.join(row['variables'])}" for row in missing)
-            reason = f"{reason} Faltan datos: {details}.".strip()
-        _append(directory / "attempts.jsonl", {
-            "attempted_at": _utc_now(),
-            "acquisition_run_id": run_id,
-            "data_cutoff": cutoff.isoformat() if cutoff is not None else None,
-            "target_date": target_date,
-            "reason": reason,
-            "reason_code": "no_published_data" if cutoff is None else "missing_input",
-            "missing": [] if cutoff is None else missing,
-        })
-        print(f"No se emite la estimación. {reason}", file=sys.stderr)
-        return 1
+    estimates = directory / "estimates.jsonl"
+    issued = 0
+    for role, offset in ROLES:
+        target_day = today + timedelta(days=offset)
+        target_date = target_day.isoformat()
+        lead_days = (target_day - cutoff).days if cutoff is not None else None
+        if any(
+            entry["acquisition_run_id"] == run_id and entry["target_date"] == target_date
+            and entry.get("target_role") == role
+            for entry in _entries(estimates)
+        ):
+            print(f"Ya existe una estimación de {role} para el run {run_id} y el día {target_date}.")
+            issued += 1
+            continue
 
-    inputs = [{"date": day.isoformat(), **observations[day]} for day in days]
-    features = _features(records, target_day, inputs)
-    predictions = _predictions(features, directory.parent)
-    manifest = config.ANALYSIS_ROOT / "models" / "models_manifest.json"
-    _append(estimates, {
-        "estimate_id": str(uuid4()),
-        "issued_at": _utc_now(),
-        "acquisition_run_id": run_id,
-        "training_run_id": config.RUN_ID,
-        "data_cutoff": cutoff.isoformat(),
-        "target_date": target_date,
-        "expected_publication": (target_day + timedelta(days=4)).isoformat(),
-        "models_manifest_sha256": sha256(manifest.read_bytes()).hexdigest(),
-        "inputs": inputs,
-        "predictions": predictions,
-    })
-    print(f"Estimación registrada para el {target_date}.")
-    return 0
+        refusal = _refusal(lead_days, missing)
+        if refusal is not None:
+            code, reason = refusal
+            _append(directory / "attempts.jsonl", {
+                "attempted_at": _utc_now(),
+                "acquisition_run_id": run_id,
+                "data_cutoff": cutoff.isoformat() if cutoff is not None else None,
+                "target_date": target_date,
+                "target_role": role,
+                "lead_days": lead_days,
+                "reason": reason,
+                "reason_code": code,
+                "missing": missing if code == "missing_input" else [],
+            })
+            print(f"No se emite la estimación de {role} ({target_date}). {reason}", file=sys.stderr)
+            continue
+
+        inputs = [{"date": day.isoformat(), **observations[day]} for day in days]
+        features = _features(records, target_day, inputs, lead_days)
+        resources = _lead_models(lead_days)
+        _append(estimates, {
+            "estimate_id": str(uuid4()),
+            "contract_version": CONTRACT_VERSION,
+            "issued_at": _utc_now(),
+            "acquisition_run_id": run_id,
+            "training_run_id": config.RUN_ID,
+            "data_cutoff": cutoff.isoformat(),
+            "target_date": target_date,
+            "target_role": role,
+            "lead_days": lead_days,
+            "expected_publication": (target_day + timedelta(days=4)).isoformat(),
+            "reference_model": REFERENCE_MODEL,
+            "models_manifest_file": resources["manifest_file"],
+            "models_manifest_sha256": resources["manifest_sha256"],
+            "inputs": inputs,
+            "predictions": _predictions(features, lead_days, resources),
+        })
+        issued += 1
+        print(f"Estimación de {role} registrada para el {target_date} (k = {lead_days}).")
+    # Un rol no admitido es un resultado esperado; solo falla si no se emite ninguno.
+    return 0 if issued else 1
 
 
 def _verify(run_id: str, records: DataFrame, directory: Path) -> int:
@@ -209,8 +284,10 @@ def _verify(run_id: str, records: DataFrame, directory: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Emite o verifica estimaciones para el run indicado."""
-    parser = argparse.ArgumentParser(description="Estima temperaturas de un día pasado aún no publicado.")
+    """Emite las estimaciones de hoy y mañana o verifica las pendientes para el run indicado."""
+    parser = argparse.ArgumentParser(
+        description="Estima Tmin y Tmax de hoy y mañana con los últimos datos publicados. No es un pronóstico oficial."
+    )
     parser.add_argument("--run", required=True, type=_run_uuid, help="UUID del run de adquisición.")
     parser.add_argument("--verify", action="store_true", help="Verifica las estimaciones pendientes.")
     args = parser.parse_args(argv)

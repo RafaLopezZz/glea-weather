@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from jsonschema import ValidationError
 
-from glea import config, dataset, db, export_viewer, models
+from glea import config, dataset, db, export_viewer, final_models, models
 
 
 class OutsideValidation:
@@ -88,6 +88,16 @@ def reports(tmp_path, monkeypatch, observation_records):
             ])
     (tmp_path / "test_predictions.csv").write_text("\n".join(predictions), encoding="utf-8")
     (tmp_path / "test_results.csv").write_text("\n".join(results), encoding="utf-8")
+    monkeypatch.setattr(config, "ANALYSIS_ROOT", tmp_path)
+    (tmp_path / "models").mkdir()
+    for name, keys in (
+        (final_models._MANIFEST, [f"{v}-{f}-M1" for v in ("tmin", "tmax") for f in ("ridge", "hgb")]),
+        (final_models._POSTHOC_MANIFEST, [
+            final_models.lead_model_name(v, f, k) for k in (3, 4, 5) for v in ("tmin", "tmax") for f in ("ridge", "hgb")
+        ]),
+    ):
+        manifest = {"models": {key: {"sha256": sha256(key.encode()).hexdigest()} for key in keys}}
+        (tmp_path / "models" / name).write_text(json.dumps(manifest), encoding="utf-8")
     return tmp_path
 
 
@@ -328,13 +338,26 @@ def test_publication_failure_restores_previous_export(reports, monkeypatch):
     assert {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()} == before
 
 
-def _estimate(estimate_id, issued_at, cutoff):
-    return {
+def _model_sha256(variable, family, lead_days):
+    name = f"{variable}-{family}-M1" if lead_days == 2 else final_models.lead_model_name(variable, family, lead_days)
+    return sha256(name.encode()).hexdigest()
+
+
+def _manifest_name(lead_days):
+    return final_models._MANIFEST if lead_days == 2 else final_models._POSTHOC_MANIFEST
+
+
+def _estimate(estimate_id, issued_at, cutoff, role=None, lead_days=2):
+    """Sin rol, una emisión anterior a 1.2.0; con rol, una emisión del lote 3."""
+    entry = {
         "estimate_id": estimate_id, "issued_at": issued_at,
         "acquisition_run_id": f"acquisition-{estimate_id}", "training_run_id": config.RUN_ID,
         "data_cutoff": cutoff.isoformat(),
-        "target_date": (cutoff + timedelta(days=2)).isoformat(),
-        "expected_publication": (cutoff + timedelta(days=6)).isoformat(),
+        "target_date": (cutoff + timedelta(days=lead_days)).isoformat(),
+        "expected_publication": (cutoff + timedelta(days=lead_days + 4)).isoformat(),
+        "models_manifest_sha256": sha256(
+            (config.ANALYSIS_ROOT / "models" / _manifest_name(lead_days)).read_bytes()
+        ).hexdigest(),
         "inputs": [{"date": (cutoff - timedelta(days=i)).isoformat(), "tmin": 0, "tmax": 14}
                    for i in range(6, -1, -1)],
         "predictions": {
@@ -346,6 +369,17 @@ def _estimate(estimate_id, issued_at, cutoff):
             for variable, value in (("tmin", 0), ("tmax", 14))
         },
     }
+    if role is not None:
+        entry.update({
+            "contract_version": "1.2.0", "target_role": role, "lead_days": lead_days,
+            "reference_model": "Ridge-M1", "models_manifest_file": f"models/{_manifest_name(lead_days)}",
+        })
+        for variable, rows in entry["predictions"].items():
+            for row in rows:
+                row["model_sha256"] = (
+                    None if row["family"] is None else _model_sha256(variable, row["family"], lead_days)
+                )
+    return entry
 
 
 def _verification(estimate_id):
@@ -411,8 +445,10 @@ def test_estimate_export_joins_sorts_and_preserves_v1_bytes(reports):
         assert latest["inputs"][0] == {"date": new["inputs"][0]["date"], "observedC": input_value}
         assert latest["predictions"][-1] == {
             "model": "M0", "family": None, "predictedC": prediction,
-            "typicalErrorC": 1.5, "extremeWarning": False,
+            "typicalErrorC": 1.5, "extremeWarning": False, "modelSha256": None,
         }
+        assert latest["predictions"][0]["modelSha256"] == _model_sha256(variable, "ridge", 2)
+        assert (latest["leadDays"], latest["targetRole"], latest["referenceModel"]) == (2, None, "Ridge-M1")
         assert latest["verification"] is None
         verification = history["estimates"][1]["verification"]
         assert verification["observedC"] == observed
@@ -483,3 +519,69 @@ def test_attempt_without_reason_code_does_not_replace_export(reports):
     with pytest.raises(ValueError, match="reason_code"):
         export_viewer.main()
     assert _viewer_bytes(reports) == published
+
+
+LEGACY_LIMIT = "2026-12-08T17:28:40.059969+00:00"
+
+
+def test_new_emissions_export_role_lead_and_posthoc_hashes(reports):
+    legacy = _estimate("legacy", LEGACY_LIMIT, date(2026, 12, 5))
+    today = _estimate("today", "2026-12-09T07:00:00+00:00", date(2026, 12, 6), "today", 3)
+    tomorrow = _estimate("tomorrow", "2026-12-09T07:00:01+00:00", date(2026, 12, 6), "tomorrow", 4)
+    _write_jsonl(reports, "estimates.jsonl", legacy, today, tomorrow)
+
+    export_viewer.main()
+    validators = export_viewer._validators()
+    for variable in ("tmin", "tmax"):
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        validators["history"].validate(history)
+        assert [(e["estimateId"], e["targetRole"], e["leadDays"]) for e in history["estimates"]] == [
+            ("tomorrow", "tomorrow", 4), ("today", "today", 3), ("legacy", None, 2),
+        ]
+        for body in history["estimates"]:
+            for row in body["predictions"]:
+                expected = None if row["family"] is None else _model_sha256(variable, row["family"], body["leadDays"])
+                assert row["modelSha256"] == expected
+
+
+@pytest.mark.parametrize(("change", "message"), [
+    (lambda e: e.update(target_role=None), "rol no válido"),
+    (lambda e: e.update(target_role="yesterday"), "rol no válido"),
+    (lambda e: [e.pop(key) for key in ("target_role", "lead_days")], "posterior a 1.2.0"),
+    (lambda e: e.update(lead_days=4), "no coincide con sus fechas"),
+    (lambda e: e.update(models_manifest_file=f"models/{final_models._MANIFEST}"), "manifiesto de su desfase"),
+    (lambda e: e["predictions"]["tmax"][1].update(model_sha256="0" * 64), "hashes de modelo"),
+])
+def test_exporter_rejects_inconsistent_new_emissions(reports, change, message):
+    export_viewer.main()
+    published = _viewer_bytes(reports)
+    entry = _estimate("new", "2026-12-09T07:00:00+00:00", date(2026, 12, 6), "today", 3)
+    change(entry)
+    _write_jsonl(reports, "estimates.jsonl", entry)
+
+    with pytest.raises(ValueError, match=message):
+        export_viewer.main()
+    assert _viewer_bytes(reports) == published
+
+
+def test_legacy_emission_requires_its_recorded_manifest_hash(reports):
+    entry = _estimate("legacy", "2026-12-08T17:28:40+00:00", date(2026, 12, 5))
+    (reports / "models" / final_models._MANIFEST).write_text('{"models": {}}', encoding="utf-8")
+    _write_jsonl(reports, "estimates.jsonl", entry)
+
+    with pytest.raises(ValueError, match="no conserva el SHA-256"):
+        export_viewer.main()
+    assert not (reports / "viewer").exists()
+
+
+@pytest.mark.parametrize("code", ["lead_not_supported", "already_observed"])
+def test_last_attempt_accepts_lead_refusals(reports, code):
+    _write_jsonl(reports, "attempts.jsonl", {
+        "attempted_at": "2026-12-09T07:00:00+00:00", "reason": "Motivo.", "reason_code": code,
+        "missing": [], "target_role": "tomorrow", "lead_days": 6,
+    })
+    export_viewer.main()
+    for variable in ("tmin", "tmax"):
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        export_viewer._validators()["history"].validate(history)
+        assert history["lastAttempt"]["reason"] == {"code": code, "date": None, "variable": None}

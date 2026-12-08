@@ -1,6 +1,6 @@
 # Viewer API v1 — proposal, not an implemented service
 
-[`openapi-v1.json`](openapi-v1.json) defines contract version 1.1.0 in OpenAPI 3.1. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
+[`openapi-v1.json`](openapi-v1.json) defines contract version 1.2.0 in OpenAPI 3.1. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
 
 ## Three experiment read operations
 

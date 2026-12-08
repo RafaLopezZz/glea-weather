@@ -3,6 +3,7 @@
 import csv
 import json
 from datetime import date, datetime, timedelta, timezone
+from hashlib import sha256
 from math import isclose, isfinite, isnan, sqrt
 from pathlib import Path
 from shutil import rmtree
@@ -13,7 +14,7 @@ from jsonschema import Draft202012Validator
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 
-from . import config, db, models, parsing, post_metrics
+from . import config, db, final_models, models, parsing, post_metrics
 
 
 _OPENAPI = Path(__file__).resolve().parents[2] / "docs" / "viewer" / "openapi-v1.json"
@@ -31,6 +32,11 @@ _OPERATIONS = {
     "latest": "/estimates/latest",
     "history": "/estimates",
 }
+# La primera emisión es anterior al contrato 1.2.0 y no registra rol ni desfase.
+# El registro no guarda la versión del emisor, así que el corte es su issued_at.
+_LEGACY_ISSUED_UNTIL = datetime.fromisoformat("2026-12-08T17:28:40.059969+00:00")
+_ROLES = ("today", "tomorrow")
+_MANIFESTS = {2: f"models/{final_models._MANIFEST}", "posthoc": f"models/{final_models._POSTHOC_MANIFEST}"}
 
 
 def _validators() -> dict:
@@ -199,7 +205,49 @@ def _jsonl_rows(path: Path):
             yield json.loads(line)
 
 
-def _estimate_body(entry: dict, variable: str, verification: dict | None) -> dict:
+def _verified_manifest(file: str, digest: str) -> dict:
+    """Lee un manifiesto solo si conserva el hash que registró la emisión."""
+    if file not in _MANIFESTS.values():
+        raise ValueError(f"Manifiesto de modelos no admitido: {file}.")
+    content = (config.ANALYSIS_ROOT / file).read_bytes()
+    if sha256(content).hexdigest() != digest:
+        raise ValueError(f"{file} no conserva el SHA-256 registrado en la emisión; no se publica.")
+    return json.loads(content)
+
+
+def _provenance(entry: dict) -> dict:
+    """Desfase, rol y hashes de los modelos de una emisión, comprobados contra su manifiesto."""
+    estimate_id = entry["estimate_id"]
+    lead_days = (date.fromisoformat(entry["target_date"]) - date.fromisoformat(entry["data_cutoff"])).days
+    if "target_role" not in entry and "lead_days" not in entry:
+        if datetime.fromisoformat(entry["issued_at"]) > _LEGACY_ISSUED_UNTIL:
+            raise ValueError(f"La emisión {estimate_id} no registra rol ni desfase y es posterior a 1.2.0.")
+        role, file = None, _MANIFESTS[2]
+    else:
+        role = entry.get("target_role")
+        if role not in _ROLES:
+            raise ValueError(f"La emisión {estimate_id} tiene un rol no válido: {role!r}.")
+        if entry.get("lead_days") != lead_days:
+            raise ValueError(f"El desfase de la emisión {estimate_id} no coincide con sus fechas.")
+        file = _MANIFESTS[2] if lead_days == 2 else _MANIFESTS["posthoc"]
+        if entry.get("models_manifest_file") != file:
+            raise ValueError(f"La emisión {estimate_id} no usa el manifiesto de su desfase.")
+    manifest = _verified_manifest(file, entry["models_manifest_sha256"])
+    hashes = {}
+    for variable in _VARIABLES:
+        for family in ("ridge", "hgb"):
+            name = (f"{variable}-{family}-M1" if lead_days == 2
+                    else final_models.lead_model_name(variable, family, lead_days))
+            hashes[variable, family] = manifest["models"][name]["sha256"]
+        if role is not None and any(
+            row["model_sha256"] != (None if row["family"] is None else hashes[variable, row["family"]])
+            for row in entry["predictions"][variable]
+        ):
+            raise ValueError(f"Los hashes de modelo de la emisión {estimate_id} no coinciden con {file}.")
+    return {"leadDays": lead_days, "targetRole": role, "hashes": hashes}
+
+
+def _estimate_body(entry: dict, variable: str, verification: dict | None, provenance: dict) -> dict:
     return {
         "context": {"stationId": "7211B", "horizonDays": 1, "variable": variable},
         "estimateId": entry["estimate_id"],
@@ -209,10 +257,14 @@ def _estimate_body(entry: dict, variable: str, verification: dict | None) -> dic
         "dataCutoff": entry["data_cutoff"],
         "targetDate": entry["target_date"],
         "expectedPublication": entry["expected_publication"],
+        "leadDays": provenance["leadDays"],
+        "targetRole": provenance["targetRole"],
+        "referenceModel": entry.get("reference_model", "Ridge-M1"),
         "inputs": [{"date": row["date"], "observedC": row[variable]} for row in entry["inputs"]],
         "predictions": [
             {"model": row["model"], "family": row["family"], "predictedC": row["predicted_c"],
-             "typicalErrorC": row["typical_error_c"], "extremeWarning": row["extreme_warning"]}
+             "typicalErrorC": row["typical_error_c"], "extremeWarning": row["extreme_warning"],
+             "modelSha256": None if row["family"] is None else provenance["hashes"][variable, row["family"]]}
             for row in entry["predictions"][variable]
         ],
         "verification": None if verification is None else {
@@ -263,10 +315,13 @@ def _estimate_bodies(directory: Path, validators: dict) -> dict:
         verifications[estimate_id] = row
 
     last_attempt = _last_attempt(directory / "attempts.jsonl")
+    provenance = {entry["estimate_id"]: _provenance(entry) for entry in entries}
     bodies = {}
     for variable in _VARIABLES:
         estimates = [
-            _estimate_body(entry, variable, verifications.get(entry["estimate_id"]))
+            _estimate_body(
+                entry, variable, verifications.get(entry["estimate_id"]), provenance[entry["estimate_id"]]
+            )
             for entry in entries
         ]
         dest = Path("estimates") / variable
