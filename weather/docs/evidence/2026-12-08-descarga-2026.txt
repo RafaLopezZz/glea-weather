@@ -1,0 +1,15 @@
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.1)
+
+2026-12-08T18:25:27.157+01:00  INFO 41108 --- [weather] [           main] com.glea.weather.WeatherApplication      : Starting WeatherApplication using Java 25.0.4.1 with PID 41108 (D:\2026 - IABD_ilerna\Proyecto IABD\GleaWeather\weather\target\classes started by rlpdev in D:\2026 - IABD_ilerna\Proyecto IABD\GleaWeather\weather)
+2026-12-08T18:25:27.162+01:00  INFO 41108 --- [weather] [           main] com.glea.weather.WeatherApplication      : The following 1 profile is active: "dev"
+2026-12-08T18:25:27.655+01:00  INFO 41108 --- [weather] [           main] com.glea.weather.WeatherApplication      : Started WeatherApplication in 0.73 seconds (process running for 0.943)
+2026-12-08T18:25:33.756+01:00  INFO 41108 --- [weather] [           main] c.g.w.acquisition.AcquisitionService     : tramo 1/1 2026-11-01ÔÇô2026-12-09 OK 13626 bytes
+run_id=186f833b-a719-46c4-bef0-3cedbb4a3196

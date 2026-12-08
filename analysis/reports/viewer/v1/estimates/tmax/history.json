@@ -1,0 +1,73 @@
+{
+  "estimates": [
+    {
+      "context": {
+        "stationId": "7211B",
+        "horizonDays": 1,
+        "variable": "tmax"
+      },
+      "estimateId": "b8051081-3fb1-4c8a-a4c3-305410e0a949",
+      "acquisitionRunId": "186f833b-a719-46c4-bef0-3cedbb4a3196",
+      "trainingRunId": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+      "issuedAt": "2026-12-08T17:28:40.059969+00:00",
+      "dataCutoff": "2026-12-05",
+      "targetDate": "2026-12-07",
+      "expectedPublication": "2026-12-11",
+      "inputs": [
+        {
+          "date": "2026-11-29",
+          "observedC": 18.0
+        },
+        {
+          "date": "2026-11-30",
+          "observedC": 17.8
+        },
+        {
+          "date": "2026-12-01",
+          "observedC": 17.4
+        },
+        {
+          "date": "2026-12-02",
+          "observedC": 17.6
+        },
+        {
+          "date": "2026-12-03",
+          "observedC": 16.6
+        },
+        {
+          "date": "2026-12-04",
+          "observedC": 17.5
+        },
+        {
+          "date": "2026-12-05",
+          "observedC": 17.2
+        }
+      ],
+      "predictions": [
+        {
+          "model": "M1",
+          "family": "ridge",
+          "predictedC": 17.26983814795218,
+          "typicalErrorC": 2.3914188834329364,
+          "extremeWarning": false
+        },
+        {
+          "model": "M1",
+          "family": "hgb",
+          "predictedC": 17.016607577001817,
+          "typicalErrorC": 2.3820319655217554,
+          "extremeWarning": false
+        },
+        {
+          "model": "M0",
+          "family": null,
+          "predictedC": 17.2,
+          "typicalErrorC": 2.8244870041039674,
+          "extremeWarning": false
+        }
+      ],
+      "verification": null
+    }
+  ],
+  "lastAttempt": null
+}
