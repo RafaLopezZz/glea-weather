@@ -1,0 +1,19 @@
+# Text files whose SHA-256 is registered elsewhere: CRLF on every platform.
+analysis/reports/dataset_tmin.csv eol=crlf
+analysis/reports/dataset_tmax.csv eol=crlf
+analysis/reports/protocol_frozen.json eol=crlf
+analysis/reports/test_predictions.csv eol=crlf
+analysis/models/models_manifest.json eol=crlf
+analysis/models/models_manifest_posthoc.json eol=crlf
+analysis/reports/posthoc-horizons/* eol=crlf
+analysis/reports/figures/story/*.svg eol=crlf
+
+# Append-only logs keep the LF written by glea.estimate.
+analysis/reports/estimates/*.jsonl eol=lf
+
+# Historical guides: their registered hashes are LF.
+docs/history/HISTORICAL-*.md eol=lf
+
+# Binary artifacts: never convert.
+*.joblib binary
+*.png binary
