@@ -46,6 +46,16 @@ Para calcular el sesgo, la habilidad frente a M0 y el MAE por estación y en ext
 
 Los datasets y las predicciones congeladas no se sobrescriben. El módulo comprueba por SHA-256 ambos datasets congelados y también las predicciones si el protocolo registra su hash; si no lo registra, anota el hash calculado sin modificar el protocolo. Solo escribe las salidas `post_*` en `reports/` y `figures/`. Los extremos con menos de 20 fechas se marcan como muestra pequeña y no llevan intervalo de confianza. `run_all.py` ejecuta este paso después de las figuras cuando existe el protocolo congelado. Las métricas nuevas no intervienen en la selección ni en la conclusión principal.
 
+## Exportación del visor
+
+Con el protocolo congelado, `run_all.py` exporta los datos del visor después de `post_metrics`. También puedes generar solo la exportación desde `analysis/`, sin conectar a la base de datos ni volver a entrenar:
+
+```powershell
+.\.venv\Scripts\python -m glea.export_viewer
+```
+
+`reports/viewer/v1/` contiene nueve JSON: el catálogo de experimentos y, para Ridge y HGB, las predicciones y la evaluación de Tmin y Tmax del test. El exportador comprueba los hashes de entrada, contrasta las métricas con `test_results.csv` y valida los cuerpos contra el OpenAPI antes de publicarlos. Las fechas sin datos conservan los valores ausentes como `null`.
+
 ## Salidas y pruebas
 
 - `reports/`: auditoría, datasets, resumen de descartes, selección, protocolo congelado, resultados y predicciones del test, y registro de ejecución en UTC.

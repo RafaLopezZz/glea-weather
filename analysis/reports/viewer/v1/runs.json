@@ -1,0 +1,32 @@
+{
+  "runs": [
+    {
+      "runId": "755bbf9d-ridge",
+      "stationId": "7211B",
+      "horizonDays": 1,
+      "label": "Ridge · adquisición 755bbf9d",
+      "createdAt": "2026-12-08T08:22:17.843152+00:00",
+      "splits": [
+        "test"
+      ],
+      "variables": [
+        "tmin",
+        "tmax"
+      ]
+    },
+    {
+      "runId": "755bbf9d-hgb",
+      "stationId": "7211B",
+      "horizonDays": 1,
+      "label": "HGB · adquisición 755bbf9d",
+      "createdAt": "2026-12-08T08:22:17.843152+00:00",
+      "splits": [
+        "test"
+      ],
+      "variables": [
+        "tmin",
+        "tmax"
+      ]
+    }
+  ]
+}
