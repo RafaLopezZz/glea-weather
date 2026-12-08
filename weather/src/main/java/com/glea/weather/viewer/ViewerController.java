@@ -1,0 +1,136 @@
+package com.glea.weather.viewer;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Sirve los datos exportados del visor sin recalcularlos. */
+@RestController
+@RequestMapping("/api/v1")
+@ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+class ViewerController {
+
+    static final Pattern RUN_ID = Pattern.compile("[a-z0-9-]{1,64}");
+
+    private final Path root;
+    private final JsonMapper json;
+
+    ViewerController(@Value("${glea.viewer-root}") String root, JsonMapper json) {
+        this.root = Path.of(root).toAbsolutePath().normalize();
+        this.json = json;
+    }
+
+    @GetMapping("/runs")
+    ResponseEntity<Map<String, List<JsonNode>>> runs(@RequestParam String stationId, @RequestParam String horizonDays,
+            @RequestParam String split, @RequestParam String variable) throws IOException {
+        validateContext(stationId, horizonDays, split, variable);
+        List<JsonNode> matching = new ArrayList<>();
+        for (JsonNode run : readRuns()) {
+            if (matchesStationAndHorizon(run, stationId) && contains(run.path("splits"), split)
+                    && contains(run.path("variables"), variable)) {
+                matching.add(run);
+            }
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(Map.of("runs", matching));
+    }
+
+    @GetMapping("/runs/{runId}/{operation:predictions|evaluation}")
+    ResponseEntity<byte[]> export(@PathVariable String runId, @PathVariable String operation,
+            @RequestParam String stationId, @RequestParam String horizonDays, @RequestParam String split,
+            @RequestParam String variable) throws IOException {
+        validateContext(stationId, horizonDays, split, variable);
+        if (!RUN_ID.matcher(runId).matches()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        if (!isKnown(runId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        byte[] bytes;
+        try {
+            bytes = read(Path.of(runId, split, variable, operation + ".json"));
+        } catch (NoSuchFileException e) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        JsonNode context = json.readTree(bytes).path("context");
+        if (!matchesStationAndHorizon(context, stationId) || !runId.equals(context.path("runId").stringValue())
+                || !split.equals(context.path("split").stringValue())
+                || !variable.equals(context.path("variable").stringValue())) {
+            throw new IllegalStateException("Export context does not match the request.");
+        }
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(bytes);
+    }
+
+    private static void validateContext(String stationId, String horizonDays, String split, String variable) {
+        if (!"7211B".equals(stationId) || !"1".equals(horizonDays)
+                || !List.of("test", "validation").contains(split) || !List.of("tmin", "tmax").contains(variable)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    private boolean isKnown(String runId) throws IOException {
+        for (JsonNode run : readRuns()) {
+            if (runId.equals(run.path("runId").stringValue())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private JsonNode readRuns() throws IOException {
+        JsonNode runs = json.readTree(read(Path.of("runs.json"))).path("runs");
+        if (!runs.isArray()) {
+            throw new IllegalStateException("The viewer run index is invalid.");
+        }
+        return runs;
+    }
+
+    private byte[] read(Path relativePath) throws IOException {
+        Path file = root.resolve(relativePath).normalize();
+        if (!file.startsWith(root)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        // Comprueba también el destino real para no seguir enlaces fuera de la raíz.
+        Path target = file.toRealPath();
+        if (!target.startsWith(root.toRealPath())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return Files.readAllBytes(target);
+    }
+
+    private static boolean matchesStationAndHorizon(JsonNode node, String stationId) {
+        JsonNode horizon = node.path("horizonDays");
+        return stationId.equals(node.path("stationId").stringValue()) && horizon.isInt() && horizon.intValue() == 1;
+    }
+
+    private static boolean contains(JsonNode values, String expected) {
+        if (values.isArray()) {
+            for (JsonNode value : values) {
+                if (expected.equals(value.stringValue())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}

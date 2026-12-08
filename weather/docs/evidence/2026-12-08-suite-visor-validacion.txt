@@ -1,0 +1,54 @@
+Command: .\scripts\test-all.ps1
+Output: Maven test summaries only; application logs excluded to avoid retaining credentials or database URLs.
+
+[INFO] Running com.glea.weather.acquisition.AcquisitionManifestTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.068 s -- in com.glea.weather.acquisition.AcquisitionManifestTest
+[INFO] Running com.glea.weather.acquisition.AcquisitionRunRepositoryPostgresTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.462 s -- in com.glea.weather.acquisition.AcquisitionRunRepositoryPostgresTest
+[INFO] Running com.glea.weather.acquisition.AcquisitionRunRepositoryTest
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.781 s -- in com.glea.weather.acquisition.AcquisitionRunRepositoryTest
+[INFO] Running com.glea.weather.acquisition.AcquisitionServicePostgresTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.259 s -- in com.glea.weather.acquisition.AcquisitionServicePostgresTest
+[INFO] Running com.glea.weather.acquisition.AcquisitionServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.136 s -- in com.glea.weather.acquisition.AcquisitionServiceTest
+[INFO] Running com.glea.weather.acquisition.ChunkPlannerTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.glea.weather.acquisition.ChunkPlannerTest
+[INFO] Running com.glea.weather.acquisition.ManifestWriterTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.160 s -- in com.glea.weather.acquisition.ManifestWriterTest
+[INFO] Running com.glea.weather.acquisition.RunLoaderPostgresTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.924 s -- in com.glea.weather.acquisition.RunLoaderPostgresTest
+[INFO] Running com.glea.weather.acquisition.RunLoaderTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.057 s -- in com.glea.weather.acquisition.RunLoaderTest
+[INFO] Running com.glea.weather.aemet.AemetClientConfigurationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.089 s -- in com.glea.weather.aemet.AemetClientConfigurationTest
+[INFO] Running com.glea.weather.aemet.AemetOpenDataClientTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.078 s -- in com.glea.weather.aemet.AemetOpenDataClientTest
+[INFO] Running com.glea.weather.aemet.AemetTransportTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.070 s -- in com.glea.weather.aemet.AemetTransportTest
+[INFO] Running com.glea.weather.aemet.RequestPacerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in com.glea.weather.aemet.RequestPacerTest
+[INFO] Running com.glea.weather.cli.GleaWeatherCommandTest
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.097 s -- in com.glea.weather.cli.GleaWeatherCommandTest
+[INFO] Running com.glea.weather.raw.AtomicFilesTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.054 s -- in com.glea.weather.raw.AtomicFilesTest
+[INFO] Running com.glea.weather.raw.RawFileStoreTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.093 s -- in com.glea.weather.raw.RawFileStoreTest
+[INFO] Running com.glea.weather.station.AemetRunnerTest
+[INFO] Tests run: 64, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.218 s -- in com.glea.weather.station.AemetRunnerTest
+[INFO] Running com.glea.weather.station.StationConfigurationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.100 s -- in com.glea.weather.station.StationConfigurationTest
+[INFO] Running com.glea.weather.station.StationRepositoryPostgresTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in com.glea.weather.station.StationRepositoryPostgresTest
+[INFO] Running com.glea.weather.station.StationRepositoryTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in com.glea.weather.station.StationRepositoryTest
+[INFO] Running com.glea.weather.station.StationValidatorTest
+[INFO] Tests run: 42, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.glea.weather.station.StationValidatorTest
+[INFO] Running com.glea.weather.viewer.ViewerControllerTest
+[INFO] Tests run: 64, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.821 s -- in com.glea.weather.viewer.ViewerControllerTest
+[INFO] Running com.glea.weather.WeatherApplicationModeTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.963 s -- in com.glea.weather.WeatherApplicationModeTest
+[INFO] Running com.glea.weather.WeatherApplicationTests
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.144 s -- in com.glea.weather.WeatherApplicationTests
+[INFO] Results:
+[INFO] Tests run: 370, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

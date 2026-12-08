@@ -1,24 +1,78 @@
 import csv
 import json
+from datetime import date
 from hashlib import sha256
 from math import sqrt
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from jsonschema import ValidationError
 
-from glea import config, export_viewer
+from glea import config, dataset, db, export_viewer, models
+
+
+class OutsideValidation:
+    def get(self, _key):
+        pytest.fail("No se debe analizar el contenido de registros fuera de validación")
 
 
 @pytest.fixture
-def reports(tmp_path, monkeypatch):
+def observation_records(monkeypatch):
+    records = pd.DataFrame([
+        (date(2021, 12, 31), OutsideValidation()),
+        (date(2022, 1, 1), {"tmin": "10", "tmax": "10"}),
+        (date(2022, 1, 2), {"tmin": "8,5", "tmax": "0"}),
+        (date(2022, 1, 3), {"tmin": "Varias", "tmax": ""}),
+        (date(2024, 1, 1), OutsideValidation()),
+        (date(2025, 12, 31), OutsideValidation()),
+    ], columns=["record_date", "payload"])
+
+    def load_records(run_id):
+        assert run_id == config.RUN_ID
+        return records
+
+    monkeypatch.setattr(db, "load_records", load_records)
+    return records
+
+
+@pytest.fixture
+def reports(tmp_path, monkeypatch, observation_records):
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
-    protocol = {"frozen_at_utc": "2026-12-08T09:00:00+01:00", "dataset_sha256": {}}
+    protocol = {
+        "frozen_at_utc": "2026-12-08T09:00:00+01:00", "dataset_sha256": {}, "selected": {},
+    }
+    validation = ["target,family,configuration,mae,rmse,n_validation,selected"]
     for variable in ("tmin", "tmax"):
-        dataset = tmp_path / f"dataset_{variable}.csv"
-        dataset.write_bytes(variable.encode())
-        protocol["dataset_sha256"][variable] = sha256(dataset.read_bytes()).hexdigest()
+        path = tmp_path / f"dataset_{variable}.csv"
+        features = ",".join("8" for _ in dataset.M2_FEATURES)
+        path.write_text(
+            f"record_date,split,target,{','.join(dataset.M2_FEATURES)}\n"
+            f"2021-12-31,train,9,{features}\n2022-01-01,validation,10,{features}\n"
+            "2024-01-01,test,no debe convertirse\n",
+            encoding="utf-8",
+        )
+        protocol["dataset_sha256"][variable] = sha256(path.read_bytes()).hexdigest()
+        protocol["selected"][variable] = {
+            family: {model: {"params": {"tag": f"{variable}/{family}/{model}"}}
+                     for model in ("M1", "M2")}
+            for family in ("ridge", "hgb")
+        }
+        validation.append(f"{variable},m0,M0,2,2,1,False")
+        for family in ("ridge", "hgb"):
+            for model in ("M1", "M2"):
+                validation.append(f"{variable},{family},{model},99,99,1,False")
+                validation.append(f"{variable},{family},{model},1,1,1,True")
     (tmp_path / "protocol_frozen.json").write_text(json.dumps(protocol), encoding="utf-8")
+    (tmp_path / "validation.csv").write_text("\n".join(validation), encoding="utf-8")
+
+    class Model:
+        def predict(self, frame):
+            assert [day.date() for day in frame.index] == [date(2022, 1, 1)]
+            return [11]
+
+    monkeypatch.setattr(models, "_fit", lambda *_: Model())
+    monkeypatch.setattr(models, "refit", lambda *_: pytest.fail("No se debe reajustar con validación"))
     predictions = ["record_date,target,observed,M0,Ridge-M1,Ridge-M2,HGB-M1,HGB-M2"]
     results = ["target,model,family,n,mae,rmse,delta_mae"]
     for variable in ("tmin", "tmax"):
@@ -104,6 +158,7 @@ def test_unavailable_comparison_variants(values, reason):
     body = export_viewer._evaluation({
         "context": {"runId": "test-run", "stationId": "7211B", "horizonDays": 1,
                     "split": "test", "variable": "tmin"},
+        "period": {"from": "2024-01-01", "to": "2025-12-31"},
         "points": points,
     })
     export_viewer._validators()["evaluation"].validate(body)
@@ -127,12 +182,13 @@ def test_mismatched_hash_fails_before_csv_parse(reports, monkeypatch, source):
     assert not (reports / "viewer").exists()
 
 
-def test_all_nine_bodies_validate_and_replace(reports):
+def test_all_seventeen_bodies_validate_and_replace(reports):
     export_viewer.main()
     root = reports / "viewer/v1"
     expected = {Path("runs.json")} | {
-        Path(f"755bbf9d-{family}/test/{variable}/{kind}.json")
+        Path(f"755bbf9d-{family}/{split}/{variable}/{kind}.json")
         for family in ("ridge", "hgb") for variable in ("tmin", "tmax")
+        for split in ("validation", "test")
         for kind in ("predictions", "evaluation")
     }
     (root / "obsolete.json").touch()
@@ -145,6 +201,90 @@ def test_all_nine_bodies_validate_and_replace(reports):
     runs = _read(reports, "runs.json", "")["runs"]
     assert [run["label"] for run in runs] == ["Ridge · adquisición 755bbf9d", "HGB · adquisición 755bbf9d"]
     assert all(run["createdAt"] == "2026-12-08T08:00:00+00:00" for run in runs)
+    assert all(run["splits"] == ["validation", "test"] for run in runs)
+
+
+def test_validation_fit_uses_only_training_rows_and_selected_parameters(reports, monkeypatch):
+    fit = models._fit
+    fitted = []
+
+    def spy(family, features, params, train):
+        variable, fitted_family, model = params["tag"].split("/")
+        assert fitted_family == family
+        assert features == {"M1": dataset.M1_FEATURES, "M2": dataset.M2_FEATURES}[model]
+        assert [day.date() for day in train.index] == [date(2021, 12, 31)]
+        fitted.append((variable, family, model))
+        return fit(family, features, params, train)
+
+    monkeypatch.setattr(models, "_fit", spy)
+    export_viewer.main()
+    assert len(fitted) == 8
+    assert set(fitted) == {
+        (variable, family, model) for variable in ("tmin", "tmax")
+        for family in ("ridge", "hgb") for model in ("M1", "M2")
+    }
+
+
+@pytest.mark.parametrize("column", ["mae", "rmse", "n_validation"])
+def test_validation_metric_mismatch_leaves_no_export(reports, column):
+    path = reports / "validation.csv"
+    with path.open(newline="", encoding="utf-8") as file:
+        rows = list(csv.DictReader(file))
+    row = next(row for row in rows if row["target"] == "tmax" and row["family"] == "hgb"
+               and row["configuration"] == "M2" and row["selected"] == "True")
+    row[column] = "2"
+    with path.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    before = {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()}
+    with pytest.raises(ValueError, match=rf"tmax/hgb/M2/{column}.*validation\.csv"):
+        export_viewer.main()
+    assert {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()} == before
+    assert not (reports / "viewer").exists()
+
+
+def test_validation_observed_mismatch_leaves_no_export(reports, observation_records):
+    observation_records.loc[1, "payload"]["tmin"] = "10,000000000001"
+    before = {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()}
+    with pytest.raises(ValueError, match="tmin/2022-01-01"):
+        export_viewer.main()
+    assert {path: path.read_bytes() for path in reports.rglob("*") if path.is_file()} == before
+    assert not (reports / "viewer").exists()
+
+
+def test_validation_calendar_and_observations_without_predictions(reports):
+    export_viewer.main()
+    context = "755bbf9d-ridge/validation/tmin"
+    body = _read(reports, "predictions.json", context)
+    points = body["points"]
+    dates = [point["targetDate"] for point in points]
+    assert body["context"]["split"] == "validation"
+    assert body["period"] == {"from": "2022-01-01", "to": "2023-12-31"}
+    assert len(set(dates)) == len(dates) == 730
+    assert dates == sorted(dates)
+    assert (dates[0], dates[-1]) == ("2022-01-01", "2023-12-31")
+    assert [point["observedC"] for point in points[:4]] == [10, 8.5, None, None]
+    assert [row["predictedC"] for row in points[0]["predictions"]] == [8, 11, 11]
+    assert all(point["predictions"] == [
+        {"model": model, "predictedC": None} for model in ("M0", "M1", "M2")
+    ] for point in points[1:])
+    evaluation = _read(reports, "evaluation.json", context)
+    assert [row["n"] for row in evaluation["models"]] == [1, 1, 1]
+    assert [row["n"] for row in evaluation["comparisons"]] == [1, 1]
+
+
+def test_validation_filters_database_dates_before_parsing(reports, monkeypatch):
+    parsed = []
+    convert = export_viewer.parsing.to_float
+
+    def spy(value):
+        parsed.append(value)
+        return convert(value)
+
+    monkeypatch.setattr(export_viewer.parsing, "to_float", spy)
+    export_viewer.main()
+    assert sorted(parsed) == ["", "0", "10", "10", "8,5", "Varias"]
 
 
 def test_invalid_calendar_date_rejected_by_schema(reports):

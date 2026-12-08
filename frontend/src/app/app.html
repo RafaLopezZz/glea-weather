@@ -15,7 +15,7 @@
     <div class="page-heading"><div><h1>{{ view() === 'predictions' ? 'Predicciones' : 'Evaluación' }}</h1><p>{{ view() === 'predictions' ? 'Observado y predicho por fecha objetivo. Explora el detalle de cada día.' : 'Comparación de modelos sobre la partición completa, con sus denominadores.' }}</p></div><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
     <section class="context-bar" aria-label="Contexto del experimento">
       <label><span id="run-label">Ejecución</span><select aria-labelledby="run-label" [value]="context().runId" (change)="change($event, 'runId')" [disabled]="state() === 'loading' || !runs().length">@for (run of runs(); track run.runId) {<option [value]="run.runId">{{run.label}}</option>}</select></label>
-      <label><span id="split-label">Partición</span><select aria-labelledby="split-label" [value]="context().split" (change)="change($event, 'split')"><option value="test">Test reservado</option><option value="validation">Validación</option></select></label>
+      <label><span id="split-label">Partición</span><select aria-labelledby="split-label" [value]="context().split" (change)="change($event, 'split')"><option value="test">Test reservado · evaluado una vez</option><option value="validation">Validación · usada para elegir hiperparámetros</option></select></label>
       <label><span id="variable-label">Variable</span><select aria-labelledby="variable-label" [value]="context().variable" (change)="change($event, 'variable')"><option value="tmax">Tmax · Máxima</option><option value="tmin">Tmin · Mínima</option></select></label>
     </section>
     <div class="run-caption">RUN <code>{{context().runId || '—'}}</code><span>Temperaturas en °C · Fechas objetivo</span></div>

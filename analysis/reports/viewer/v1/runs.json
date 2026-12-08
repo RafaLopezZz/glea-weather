@@ -7,6 +7,7 @@
       "label": "Ridge · adquisición 755bbf9d",
       "createdAt": "2026-12-08T08:22:17.843152+00:00",
       "splits": [
+        "validation",
         "test"
       ],
       "variables": [
@@ -21,6 +22,7 @@
       "label": "HGB · adquisición 755bbf9d",
       "createdAt": "2026-12-08T08:22:17.843152+00:00",
       "splits": [
+        "validation",
         "test"
       ],
       "variables": [

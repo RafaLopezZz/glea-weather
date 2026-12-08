@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 import com.glea.weather.acquisition.AcquisitionService;
 import com.glea.weather.acquisition.RunLoader;
 
-/** Valida el comando antes de iniciar una descarga o una recuperación. */
+/** Valida las opciones de la línea de comandos. */
 @Component
 public class GleaWeatherCommand implements ApplicationRunner {
 
@@ -23,6 +23,7 @@ public class GleaWeatherCommand implements ApplicationRunner {
             Uso:
               --download --start=AAAA-MM-DD --end=AAAA-MM-DD  Descarga y carga el periodo (fin exclusivo).
               --recover=<run_id>                            Recupera la carga de una ejecución.
+              --serve                                       Sirve la API de lectura del visor; no descarga ni carga datos.
             La configuración (base de datos, clave de AEMET y GLEA_RAW_ROOT) solo se toma de .env o de variables de entorno. No se aceptan opciones de Spring en la línea de comandos.
             """;
 
@@ -56,6 +57,10 @@ public class GleaWeatherCommand implements ApplicationRunner {
         Set<String> options = args.getOptionNames();
         if (argCount != options.size() || !args.getNonOptionArgs().isEmpty()) {
             throw usageError("Each option must be supplied exactly once.");
+        }
+
+        if (argCount == 1 && "--serve".equals(args.getSourceArgs()[0])) {
+            return;
         }
 
         if (options.equals(Set.of("download", "start", "end")) && args.getOptionValues("download").isEmpty()) {

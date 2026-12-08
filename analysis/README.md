@@ -58,13 +58,30 @@ Selecciona los hiperparámetros por validación cruzada temporal dentro del entr
 
 ## Exportación del visor
 
-Con el protocolo congelado, `run_all.py` exporta los datos del visor después de `post_metrics`. También puedes generar solo la exportación desde `analysis/`, sin conectar a la base de datos ni volver a entrenar:
+Con el protocolo congelado, `run_all.py` exporta los datos del visor después de `post_metrics`. También puedes generar solo la exportación desde `analysis/`, sin volver a evaluar el test:
 
 ```powershell
 .\.venv\Scripts\python -m glea.export_viewer
 ```
 
-`reports/viewer/v1/` contiene nueve JSON: el catálogo de experimentos y, para Ridge y HGB, las predicciones y la evaluación de Tmin y Tmax del test. El exportador comprueba los hashes de entrada, contrasta las métricas con `test_results.csv` y valida los cuerpos contra el OpenAPI antes de publicarlos. Las fechas sin datos conservan los valores ausentes como `null`.
+`reports/viewer/v1/` contiene el catálogo de experimentos y las predicciones y evaluaciones de Tmin y Tmax de Ridge y HGB para validación y test.
+
+- **Validación (2022–2023):** las observaciones se leen de PostgreSQL en modo de solo lectura y se contrastan con el dataset en las fechas comunes. Los modelos se ajustan solo con entrenamiento (2010–2021) y los hiperparámetros elegidos. Solo se publican predicciones en las fechas comunes del protocolo, aunque haya observaciones en otras fechas. Las métricas se contrastan con `validation.csv`.
+- **Test (2024–2025):** se reutilizan las predicciones congeladas y las métricas se contrastan con `test_results.csv`.
+
+El exportador comprueba los hashes de entrada y valida todos los cuerpos contra el OpenAPI antes de publicarlos. Las observaciones y predicciones ausentes se representan como `null`.
+
+## Modelos finales para la estimación
+
+Desde `analysis/`, con los informes congelados y sin conexión a la base de datos:
+
+```powershell
+.\.venv\Scripts\python -m glea.final_models
+```
+
+El comando reajusta Ridge y HGB (M1 y M2 para Tmin y Tmax) con entrenamiento y validación y los hiperparámetros congelados. Solo publica `models/` si los ocho modelos reproducen `reports/test_predictions.csv` por fecha y objetivo, con una tolerancia absoluta de `1e-9 °C`. `models/models_manifest.json` recoge la procedencia, las columnas de entrada, las versiones, los SHA-256 y la diferencia máxima por modelo.
+
+Si `models/` ya existe, se comprueba su integridad y se reutiliza sin sobrescribirlo. Carga solo modelos y manifiestos de confianza: comprobar los hashes no autentica su origen.
 
 ## Salidas y pruebas
 

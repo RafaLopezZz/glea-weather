@@ -37,7 +37,11 @@ export class App implements OnDestroy {
       const { runs } = await this.data.listRuns(context, signal);
       if (request !== this.request) return;
       this.runs.set(runs);
-      if (!runs.length) { this.state.set('empty'); return; }
+      if (!runs.length) {
+        this.context.set({ ...context, runId: '' });
+        this.state.set('empty');
+        return;
+      }
       const run = runs.find(run => run.runId === context.runId) ?? runs[0];
       const selected: Context = { ...context, runId: run.runId };
       this.context.set(selected);

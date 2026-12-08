@@ -1,0 +1,58 @@
+{
+  "context": {
+    "runId": "755bbf9d-ridge",
+    "stationId": "7211B",
+    "horizonDays": 1,
+    "split": "validation",
+    "variable": "tmax"
+  },
+  "period": {
+    "from": "2022-01-01",
+    "to": "2023-12-31"
+  },
+  "models": [
+    {
+      "model": "M0",
+      "available": true,
+      "n": 603,
+      "maeC": 2.54742951907131,
+      "rmseC": 3.290891495097361
+    },
+    {
+      "model": "M1",
+      "available": true,
+      "n": 603,
+      "maeC": 2.3421237636731074,
+      "rmseC": 2.9692011020545808
+    },
+    {
+      "model": "M2",
+      "available": true,
+      "n": 603,
+      "maeC": 2.3403789257265903,
+      "rmseC": 2.9707526245764324
+    }
+  ],
+  "comparisons": [
+    {
+      "model": "M1",
+      "referenceModel": "M0",
+      "available": true,
+      "n": 603,
+      "modelMaeC": 2.3421237636731074,
+      "referenceMaeC": 2.54742951907131,
+      "deltaMaeC": -0.20530575539820273,
+      "reason": null
+    },
+    {
+      "model": "M2",
+      "referenceModel": "M1",
+      "available": true,
+      "n": 603,
+      "modelMaeC": 2.3403789257265903,
+      "referenceMaeC": 2.3421237636731074,
+      "deltaMaeC": -0.0017448379465170305,
+      "reason": null
+    }
+  ]
+}

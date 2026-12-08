@@ -1,4 +1,4 @@
-"""Exporta los cuerpos del visor a partir de las predicciones congeladas."""
+"""Exporta los cuerpos de validación y test para el visor."""
 
 import csv
 import json
@@ -13,13 +13,17 @@ from jsonschema import Draft202012Validator
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 
-from . import config, post_metrics
+from . import config, db, models, parsing, post_metrics
 
 
 _OPENAPI = Path(__file__).resolve().parents[2] / "docs" / "viewer" / "openapi-v1.json"
 _PERIOD = {"from": "2024-01-01", "to": "2025-12-31"}
+_VALIDATION_PERIOD = dict(zip(("from", "to"), (
+    day.isoformat() for day in config.SPLIT_BOUNDS["validation"]
+)))
 _VARIABLES = ("tmin", "tmax")
 _MODELS = ("M0", "M1", "M2")
+_FAMILIES = ("Ridge", "HGB")
 _OPERATIONS = {
     "runs": "/runs",
     "predictions": "/runs/{runId}/predictions",
@@ -68,22 +72,22 @@ def _csv_rows(path: Path) -> list[dict]:
         return list(csv.DictReader(file))
 
 
-def _predictions(context: dict, columns: tuple, rows: dict) -> dict:
-    day, end = (date.fromisoformat(_PERIOD[key]) for key in ("from", "to"))
+def _predictions(context: dict, columns: tuple, rows: dict, period: dict) -> dict:
+    day, end = (date.fromisoformat(period[key]) for key in ("from", "to"))
     points = []
     while day <= end:
         target_date = day.isoformat()
-        row = rows.get((context["variable"], target_date))
+        row = rows.get((context["variable"], target_date), {})
         points.append({
             "targetDate": target_date,
-            "observedC": _number(row["observed"]) if row else None,
+            "observedC": row.get("observed"),
             "predictions": [
-                {"model": model, "predictedC": _number(row[column]) if row else None}
+                {"model": model, "predictedC": row.get(column)}
                 for model, column in zip(_MODELS, columns)
             ],
         })
         day += timedelta(days=1)
-    return {"context": context, "period": _PERIOD, "points": points}
+    return {"context": context, "period": period, "points": points}
 
 
 def _evaluation(predictions: dict) -> dict:
@@ -117,7 +121,7 @@ def _evaluation(predictions: dict) -> dict:
             "modelMaeC": mae, "referenceMaeC": reference_mae,
             "deltaMaeC": mae - reference_mae if dates else None, "reason": reason,
         })
-    return {"context": predictions["context"], "period": _PERIOD,
+    return {"context": predictions["context"], "period": predictions["period"],
             "models": models, "comparisons": comparisons}
 
 
@@ -139,6 +143,48 @@ def _check_metrics(evaluation: dict, family: str, columns: tuple, expected: dict
             elif isclose(actual, frozen, rel_tol=0, abs_tol=1e-9):
                 continue
         raise ValueError(f"{variable}/{name}/{field} no coincide con test_results.csv.")
+
+
+def _validation_rows(selected: dict) -> dict:
+    start, end = config.SPLIT_BOUNDS["validation"]
+    records = db.load_records(config.RUN_ID)
+    records = records.loc[(records["record_date"] >= start) & (records["record_date"] <= end)]
+    rows = {}
+    for variable in _VARIABLES:
+        for day, payload in zip(records["record_date"], records["payload"]):
+            number, category = parsing.to_float(payload.get(variable))
+            rows[variable, day.isoformat()] = {"observed": number if category == "numeric" else None}
+
+        frame = models.load_dataset(variable)
+        train = frame.loc[frame["split"] == "train"]
+        validation = frame.loc[frame["split"] == "validation"]
+        days = [day.date().isoformat() for day in validation.index]
+        for day, target, lag in zip(days, validation["target"], validation[f"{variable}_lag2"]):
+            row = rows.get((variable, day))
+            if row is None or row["observed"] != target:
+                raise ValueError(f"{variable}/{day}: la observación de la BD no coincide con el dataset.")
+            row["M0"] = float(lag)
+
+        for family in _FAMILIES:
+            for model, features in models._FEATURES.items():
+                params = selected[variable][family.lower()][model]["params"]
+                fitted = models._fit(family.lower(), features, params, train)
+                for day, value in zip(days, fitted.predict(validation[features]), strict=True):
+                    rows[variable, day][f"{family}-{model}"] = float(value)
+    return rows
+
+
+def _check_validation_metrics(evaluation: dict, family: str, expected: dict) -> None:
+    variable = evaluation["context"]["variable"]
+    for metric in evaluation["models"]:
+        model = metric["model"]
+        name = "m0" if model == "M0" else family.lower()
+        row = expected.get((variable, name, model))
+        for field, key in (("mae", "maeC"), ("rmse", "rmseC"), ("n_validation", "n")):
+            actual = metric[key]
+            frozen = _number(row[field]) if row is not None else None
+            if actual is None or frozen is None or not isclose(actual, frozen, rel_tol=0, abs_tol=1e-9):
+                raise ValueError(f"{variable}/{name}/{model}/{field} no coincide con validation.csv.")
 
 
 def _publish(reports: Path, contents: dict) -> None:
@@ -182,6 +228,9 @@ def main() -> None:
     protocol = json.loads((reports / "protocol_frozen.json").read_text(encoding="utf-8"))
     created_at = _created_at(protocol["frozen_at_utc"])
 
+    test_columns = ("observed", "M0", *(
+        f"{family}-{model}" for family in _FAMILIES for model in _MODELS[1:]
+    ))
     rows = {}
     for row in _csv_rows(predictions_path):
         key = (row["target"], row["record_date"])
@@ -189,29 +238,42 @@ def main() -> None:
             raise ValueError("Fecha o variable inesperada, o fecha repetida, en test_predictions.csv.")
         if date.fromisoformat(key[1]).isoformat() != key[1]:
             raise ValueError("Fecha no canónica en test_predictions.csv.")
-        rows[key] = row
+        rows[key] = {column: _number(row[column]) for column in test_columns}
     expected = {(row["target"], row["model"] or row["family"]): row
                 for row in _csv_rows(reports / "test_results.csv")}
+    validation_expected = {
+        (row["target"], row["family"], row["configuration"]): row
+        for row in _csv_rows(reports / "validation.csv")
+        if row["family"] == "m0" or row["selected"] == "True"
+    }
+    validation_rows = _validation_rows(protocol["selected"])
 
     validators = _validators()
     runs = []
     bodies = {Path("runs.json"): {"runs": runs}}
-    for family in ("Ridge", "HGB"):
+    for family in _FAMILIES:
         run_id = f"755bbf9d-{family.lower()}"
         common = {"runId": run_id, "stationId": "7211B", "horizonDays": 1}
         runs.append({**common, "label": f"{family} · adquisición 755bbf9d",
-                     "createdAt": created_at, "splits": ["test"], "variables": list(_VARIABLES)})
+                      "createdAt": created_at, "splits": ["validation", "test"], "variables": list(_VARIABLES)})
         columns = ("M0", f"{family}-M1", f"{family}-M2")
-        for variable in _VARIABLES:
-            context = {**common, "split": "test", "variable": variable}
-            dest = Path(run_id) / "test" / variable
-            predictions = _predictions(context, columns, rows)
-            validators["predictions"].validate(predictions)
-            evaluation = _evaluation(predictions)
-            validators["evaluation"].validate(evaluation)
-            _check_metrics(evaluation, family, columns, expected)
-            bodies[dest / "predictions.json"] = predictions
-            bodies[dest / "evaluation.json"] = evaluation
+        for split, period, partition_rows in (
+            ("test", _PERIOD, rows),
+            ("validation", _VALIDATION_PERIOD, validation_rows),
+        ):
+            for variable in _VARIABLES:
+                context = {**common, "split": split, "variable": variable}
+                dest = Path(run_id) / split / variable
+                predictions = _predictions(context, columns, partition_rows, period)
+                validators["predictions"].validate(predictions)
+                evaluation = _evaluation(predictions)
+                validators["evaluation"].validate(evaluation)
+                if split == "test":
+                    _check_metrics(evaluation, family, columns, expected)
+                else:
+                    _check_validation_metrics(evaluation, family, validation_expected)
+                bodies[dest / "predictions.json"] = predictions
+                bodies[dest / "evaluation.json"] = evaluation
 
     validators["runs"].validate(bodies[Path("runs.json")])
     contents = {path: json.dumps(body, ensure_ascii=False, indent=2, allow_nan=False) + "\n"

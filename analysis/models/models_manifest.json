@@ -1,0 +1,254 @@
+{
+  "created_at_utc": "2026-12-08T12:13:41.555514+00:00",
+  "training_run_id": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+  "protocol_sha256": "b19d52ab593f0fc1b73973616fb7ff0e352a6e775e60a8e794eb6cca6fe3ed07",
+  "dataset_sha256": {
+    "tmin": "e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077",
+    "tmax": "9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e"
+  },
+  "versions": {
+    "python": "3.11.9",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.1",
+    "joblib": "1.6.0"
+  },
+  "models": {
+    "tmin-ridge-M1": {
+      "params": {
+        "alpha": 0.01
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "fb8c62aba278758e69b0246441249942e592aa5060aa4718cd0d60af519005de"
+    },
+    "tmin-ridge-M2": {
+      "params": {
+        "alpha": 0.01
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos",
+        "prec_lag2",
+        "prec_lag3",
+        "prec_lag4",
+        "prec_lag5",
+        "prec_lag6",
+        "prec_lag7",
+        "prec_lag8"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "c13e7c348474aa2c489e0f89df56568716604ca2bc5f2aed72222963850821b4"
+    },
+    "tmin-hgb-M1": {
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "b583d7e48e9ea75c404c2507bdf8d67f7024b84486adb1cfa68e50acf39e4b42"
+    },
+    "tmin-hgb-M2": {
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos",
+        "prec_lag2",
+        "prec_lag3",
+        "prec_lag4",
+        "prec_lag5",
+        "prec_lag6",
+        "prec_lag7",
+        "prec_lag8"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "e68e2e1ee00d6b5ea7299440d78de242cbec1eab0a3c949e0ffa8b775f9a4b66"
+    },
+    "tmax-ridge-M1": {
+      "params": {
+        "alpha": 100
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "dcf20f59abc0bfc87a89b56b39d9b24df1ce0fcf89aa560c5b8525bfdd8058ba"
+    },
+    "tmax-ridge-M2": {
+      "params": {
+        "alpha": 100
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos",
+        "prec_lag2",
+        "prec_lag3",
+        "prec_lag4",
+        "prec_lag5",
+        "prec_lag6",
+        "prec_lag7",
+        "prec_lag8"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "fed9e2c6ae4e6ab44ca31c86c42d995676ffad66faa516347c857f5e3d32d3f9"
+    },
+    "tmax-hgb-M1": {
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "36516464bee06aefe8d2fede45cfb4afc31ea21cb990c73883adb8d2194f48a0"
+    },
+    "tmax-hgb-M2": {
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag2",
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmax_lag2",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "doy_sin",
+        "doy_cos",
+        "prec_lag2",
+        "prec_lag3",
+        "prec_lag4",
+        "prec_lag5",
+        "prec_lag6",
+        "prec_lag7",
+        "prec_lag8"
+      ],
+      "max_abs_diff": 0.0,
+      "sha256": "3713913fbb3ebb8b8af06d99617cab7877df963cf5133d5be6ad6d27cf85a330"
+    }
+  }
+}

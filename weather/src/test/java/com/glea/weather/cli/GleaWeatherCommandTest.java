@@ -52,6 +52,15 @@ class GleaWeatherCommandTest {
         verifyNoInteractions(service, loader);
     }
 
+    @Test
+    void acceptsServeAloneWithoutPrintingOrCallingEitherDependency() {
+        run("--serve");
+
+        assertEquals(0, stdout.size());
+        assertEquals(0, stderr.size());
+        verifyNoInteractions(service, loader);
+    }
+
     @ParameterizedTest
     @MethodSource("invalidArguments")
     void rejectsInvalidArgumentsBeforeCallingEitherDependency(String[] args) {
@@ -84,7 +93,11 @@ class GleaWeatherCommandTest {
                 invalid(RECOVER_ARG, START_ARG),
                 invalid(START_ARG, END_ARG),
                 invalid("--download=true", START_ARG, END_ARG),
-                invalid("--download", START_ARG, END_ARG, START_ARG));
+                invalid("--download", START_ARG, END_ARG, START_ARG),
+                invalid("--serve", "--download", START_ARG, END_ARG),
+                invalid(RECOVER_ARG, "--serve"),
+                invalid("--serve", "--serve"),
+                invalid("--serve=true"));
     }
 
     private static Arguments invalid(String... args) {
@@ -142,6 +155,7 @@ class GleaWeatherCommandTest {
         assertTrue(help.contains("Uso:"));
         assertTrue(help.contains("--download --start=AAAA-MM-DD --end=AAAA-MM-DD"));
         assertTrue(help.contains("--recover=<run_id>"));
+        assertTrue(help.contains("--serve"));
         assertTrue(help.contains("La configuración (base de datos, clave de AEMET y GLEA_RAW_ROOT) solo se toma de .env o de variables de entorno."));
         assertTrue(help.contains("No se aceptan opciones de Spring en la línea de comandos."));
     }

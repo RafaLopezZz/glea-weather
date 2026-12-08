@@ -1,0 +1,58 @@
+{
+  "context": {
+    "runId": "755bbf9d-hgb",
+    "stationId": "7211B",
+    "horizonDays": 1,
+    "split": "validation",
+    "variable": "tmin"
+  },
+  "period": {
+    "from": "2022-01-01",
+    "to": "2023-12-31"
+  },
+  "models": [
+    {
+      "model": "M0",
+      "available": true,
+      "n": 604,
+      "maeC": 1.6915562913907283,
+      "rmseC": 2.2322775172247926
+    },
+    {
+      "model": "M1",
+      "available": true,
+      "n": 604,
+      "maeC": 1.4743557083843368,
+      "rmseC": 1.9354463525516228
+    },
+    {
+      "model": "M2",
+      "available": true,
+      "n": 604,
+      "maeC": 1.4592250595731568,
+      "rmseC": 1.9094300731214358
+    }
+  ],
+  "comparisons": [
+    {
+      "model": "M1",
+      "referenceModel": "M0",
+      "available": true,
+      "n": 604,
+      "modelMaeC": 1.4743557083843368,
+      "referenceMaeC": 1.6915562913907283,
+      "deltaMaeC": -0.21720058300639145,
+      "reason": null
+    },
+    {
+      "model": "M2",
+      "referenceModel": "M1",
+      "available": true,
+      "n": 604,
+      "modelMaeC": 1.4592250595731568,
+      "referenceMaeC": 1.4743557083843368,
+      "deltaMaeC": -0.01513064881117998,
+      "reason": null
+    }
+  ]
+}
