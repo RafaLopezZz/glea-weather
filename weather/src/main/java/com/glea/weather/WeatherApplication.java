@@ -7,7 +7,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class WeatherApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(WeatherApplication.class, args);
+		SpringApplication application = new SpringApplication(WeatherApplication.class);
+		// Evita convertir las opciones --clave=valor en propiedades antes de que el comando las valide.
+		application.setAddCommandLineProperties(false);
+		application.run(args);
 	}
 
 }

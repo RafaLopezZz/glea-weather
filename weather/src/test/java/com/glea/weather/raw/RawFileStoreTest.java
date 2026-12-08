@@ -24,7 +24,7 @@ class RawFileStoreTest {
 
     private static final UUID RUN = UUID.fromString("00000000-0000-0000-0000-000000000123");
     private static final DateChunk JANUARY = new DateChunk(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 2, 1));
-    /** Known SHA-256 of the ASCII text "abc" (FIPS 180-2 test vector). */
+    /** SHA-256 conocido del texto ASCII "abc" (vector de prueba de FIPS 180-2). */
     private static final String SHA256_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
 
     @TempDir
@@ -98,6 +98,50 @@ class RawFileStoreTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> store.verify(new StoredRawFile("../outside.json", 3, SHA256_ABC)));
+    }
+
+    @Test
+    void readVerifiedReturnsTheOriginalBytes() {
+        RawFileStore store = new RawFileStore(root);
+        AemetPayload original = payload("aÑc");
+        StoredRawFile stored = store.store("7211B", RUN, JANUARY, original);
+
+        assertArrayEquals(original.body(), store.readVerified(stored));
+    }
+
+    @Test
+    void readVerifiedRejectsAnAlteredByte() throws IOException {
+        RawFileStore store = new RawFileStore(root);
+        StoredRawFile stored = store.store("7211B", RUN, JANUARY, payload("abc"));
+        Files.write(root.resolve(stored.relativePath()), payload("abd").body());
+
+        assertThrows(IllegalStateException.class, () -> store.readVerified(stored));
+    }
+
+    @Test
+    void readVerifiedRejectsADifferentSize() {
+        RawFileStore store = new RawFileStore(root);
+        StoredRawFile stored = store.store("7211B", RUN, JANUARY, payload("abc"));
+        StoredRawFile wrongSize = new StoredRawFile(stored.relativePath(), 4, stored.sha256());
+
+        assertThrows(IllegalStateException.class, () -> store.readVerified(wrongSize));
+    }
+
+    @Test
+    void readVerifiedRejectsADeletedFile() throws IOException {
+        RawFileStore store = new RawFileStore(root);
+        StoredRawFile stored = store.store("7211B", RUN, JANUARY, payload("abc"));
+        Files.delete(root.resolve(stored.relativePath()));
+
+        assertThrows(IllegalStateException.class, () -> store.readVerified(stored));
+    }
+
+    @Test
+    void readVerifiedRefusesPathsOutsideTheRoot() {
+        RawFileStore store = new RawFileStore(root);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> store.readVerified(new StoredRawFile("../outside.json", 3, SHA256_ABC)));
     }
 
     @Test

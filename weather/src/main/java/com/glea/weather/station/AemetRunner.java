@@ -3,25 +3,25 @@ package com.glea.weather.station;
 import java.net.URI;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+
+import com.glea.weather.aemet.RequestPacer;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Reads, validates and resolves the AEMET station inventory in the JDBC
- * catalogue.
- * The API key is sent only to the fixed inventory endpoint; the returned data
- * URL
- * must pass the HTTPS host allowlist before it is requested.
+ * Lee y valida el inventario de estaciones de AEMET y busca la estación en el catálogo JDBC.
+ * La clave de la API solo se envía al punto de acceso fijo del inventario.
+ * Antes de solicitar la URL de datos devuelta, se comprueba que usa HTTPS
+ * y que su servidor está en la lista de permitidos.
  */
 @Component
-public class AemetRunner implements CommandLineRunner {
+public class AemetRunner {
 
     private static final String STATION_ID = "7211B";
     private static final String INVENTORY_URL = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/"
@@ -29,43 +29,30 @@ public class AemetRunner implements CommandLineRunner {
 
     private final RestClient restClient;
     private final String apiKey;
+    private final RequestPacer pacer;
     private final StationRepository stationRepository;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     /**
-     * Creates the runner using Spring's shared client builder.
+     * Crea el ejecutor con el constructor de clientes compartido de Spring.
      *
-     * @param builder           configured client builder
-     * @param apiKey            configured credential, which may be absent or blank
-     * @param stationRepository station catalogue
+     * @param builder           constructor de clientes configurado
+     * @param apiKey            credencial configurada, que puede faltar o estar en blanco
+     * @param stationRepository catálogo de estaciones
+     * @param pacer             limitador compartido para las peticiones a AEMET
      */
     public AemetRunner(RestClient.Builder builder, @Value("${AEMET_API_KEY:}") String apiKey,
-            StationRepository stationRepository) {
+            StationRepository stationRepository, RequestPacer pacer) {
         this.restClient = builder.build();
         this.apiKey = apiKey;
         this.stationRepository = stationRepository;
+        this.pacer = pacer;
     }
 
     /**
-     * Fetches and fully validates the inventory before resolving its catalogue id.
-     *
-     * @param args unused command-line arguments
-     * @throws IllegalStateException                       when configuration,
-     *                                                     transport, HTTP, JSON, or
-     *                                                     data validation fails
-     * @throws org.springframework.dao.DataAccessException when catalogue
-     *                                                     persistence fails
+     * Devuelve el identificador existente o generado en el catálogo tras validar toda la respuesta.
      */
-    @Override
-    public void run(String... args) {
-        importStationInventory();
-    }
-
-    /**
-     * Returns the existing or generated catalogue id after validating the entire
-     * response.
-     */
-    long importStationInventory() {
+    public long importStationInventory() {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("AEMET API key is missing or invalid.");
         }
@@ -141,8 +128,7 @@ public class AemetRunner implements CommandLineRunner {
             }
         }
 
-        // Every entry refers to the requested station; resolve it once after full
-        // validation.
+        // Todas las entradas se refieren a la estación solicitada: resuélvela una sola vez tras validarlas.
         JsonNode station = stations.get(0);
         String identifier = station.get("indicativo").stringValue();
         JsonNode name = station.get("nombre");
@@ -152,16 +138,16 @@ public class AemetRunner implements CommandLineRunner {
     }
 
     /**
-     * Executes one request and maps HTTP or transport failures without retaining
-     * their causes.
+     * Ejecuta una petición y traduce los errores HTTP o de transporte sin conservar sus causas.
      *
-     * @param uri           validated request URI
-     * @param includeApiKey whether this is the fixed inventory request
-     * @param stage         safe stage label for the exception message
-     * @return response body, possibly {@code null}
-     * @throws IllegalStateException when HTTP or transport execution fails
+     * @param uri           URI validada de la petición
+     * @param includeApiKey indica si es la petición al punto de acceso fijo del inventario
+     * @param stage         etiqueta de la etapa, segura para el mensaje de la excepción
+     * @return cuerpo de la respuesta, que puede ser {@code null}
+     * @throws IllegalStateException si falla la petición HTTP o el transporte
      */
     private String request(URI uri, boolean includeApiKey, String stage) {
+        pacer.beforeRequest();
         try {
             RestClient.RequestHeadersSpec<?> request = restClient.get().uri(uri);
             if (includeApiKey) {
@@ -185,13 +171,13 @@ public class AemetRunner implements CommandLineRunner {
     }
 
     /**
-     * Parses a response body while discarding parser details that may include
-     * received content.
+     * Analiza el cuerpo de la respuesta y descarta los detalles del analizador
+     * que podrían incluir parte del contenido recibido.
      *
-     * @param body    response text
-     * @param message sanitized stage-specific error message
-     * @return parsed JSON tree, possibly {@code null} for a JSON {@code null} root
-     * @throws IllegalStateException when the body is malformed JSON
+     * @param body    texto de la respuesta
+     * @param message mensaje de error de la etapa, sin datos sensibles
+     * @return árbol JSON resultante; puede ser {@code null} si la raíz del JSON es {@code null}
+     * @throws IllegalStateException si el cuerpo contiene JSON mal formado
      */
     private JsonNode parseJson(String body, String message) {
         try {

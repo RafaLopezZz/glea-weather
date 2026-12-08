@@ -3,10 +3,9 @@ package com.glea.weather.acquisition;
 import java.time.LocalDate;
 
 /**
- * One request window using the project convention [start, end): start included,
- * end excluded.
- * AEMET expects an inclusive end, so the conversion to its format happens only
- * here.
+ * Tramo de una petición según la convención del proyecto [inicio, fin): inicio
+ * incluido y fin excluido.
+ * AEMET espera un fin inclusivo; la conversión a su formato se hace solo aquí.
  */
 public record DateChunk(LocalDate start, LocalDate end) {
 
@@ -19,14 +18,14 @@ public record DateChunk(LocalDate start, LocalDate end) {
         }
     }
 
-    /** First instant requested from AEMET, e.g. 2010-01-01T00:00:00UTC. */
+    /** Primer instante solicitado a AEMET, por ejemplo, 2010-01-01T00:00:00UTC. */
     public String aemetStart() {
         return start + "T00:00:00UTC";
     }
 
     /**
-     * Last instant requested from AEMET (inclusive): the day before {@code end}, at
-     * 23:59:59.
+     * Último instante solicitado a AEMET (inclusive): el día anterior a {@code end}
+     * a las 23:59:59.
      */
     public String aemetEnd() {
         return end.minusDays(1) + "T23:59:59UTC";

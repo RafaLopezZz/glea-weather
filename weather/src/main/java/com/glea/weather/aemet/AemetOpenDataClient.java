@@ -21,34 +21,34 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Two-step AEMET OpenData client for daily climatologies.
- * Step 1 asks the API (with the key) for a temporary "datos" URL; step 2
- * downloads that URL
- * (without the key) and returns its exact bytes. The bytes are validated
- * structurally but never
- * modified: numbers stay as text with decimal comma and special values such as
- * "Acum" are kept.
+ * Cliente de AEMET OpenData para climatologías diarias en dos pasos.
+ * Primero pide a la API, con la clave, una URL temporal del campo "datos".
+ * Después descarga esa URL sin la clave y devuelve los bytes exactos.
+ * Se valida la estructura sin modificar los bytes: los números se conservan
+ * como texto con coma decimal y se mantienen los valores especiales como "Acum".
  */
 @Component
 public class AemetOpenDataClient {
 
     static final String API_BASE = "https://opendata.aemet.es/opendata/api/";
     private static final Pattern STATION_ID = Pattern.compile("[A-Za-z0-9]{1,20}");
-    /** Charset observed on 2026-11-15 when the response does not declare one. */
+    /** Codificación observada el 15-11-2026 cuando la respuesta no declara ninguna. */
     private static final Charset DEFAULT_CHARSET = Charset.forName("ISO-8859-15");
 
     private final RestClient restClient;
     private final String apiKey;
+    private final RequestPacer pacer;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-    public AemetOpenDataClient(RestClient.Builder builder, @Value("${AEMET_API_KEY:}") String apiKey) {
+    public AemetOpenDataClient(RestClient.Builder builder, @Value("${AEMET_API_KEY:}") String apiKey,
+            RequestPacer pacer) {
         this.restClient = builder.build();
         this.apiKey = apiKey;
+        this.pacer = pacer;
     }
 
     /**
-     * API path for one station and one [start, end) window, using AEMET's inclusive
-     * end.
+     * Ruta de la API para una estación y un tramo [inicio, fin), con el fin inclusivo de AEMET.
      */
     static String dailyClimatologyPath(String stationId, DateChunk chunk) {
         if (stationId == null || !STATION_ID.matcher(stationId).matches()) {
@@ -59,11 +59,11 @@ public class AemetOpenDataClient {
     }
 
     /**
-     * Downloads the daily records of one station for one window.
+     * Descarga los registros diarios de una estación para un tramo.
      *
-     * @return the exact response bytes and their Content-Type
-     * @throws IllegalStateException on configuration, HTTP, transport, JSON or
-     *                               content mismatch
+     * @return los bytes exactos de la respuesta y su Content-Type
+     * @throws IllegalStateException si hay un error de configuración, HTTP, transporte
+     *                               o JSON, o si el contenido no coincide con lo esperado
      */
     public AemetPayload fetchDaily(String stationId, DateChunk chunk) {
         String path = dailyClimatologyPath(stationId, chunk);
@@ -88,8 +88,7 @@ public class AemetOpenDataClient {
     }
 
     /**
-     * Step 1: asks for the temporary data URL and checks it points to AEMET over
-     * HTTPS.
+     * Paso 1: solicita la URL temporal de los datos y comprueba que apunta a AEMET por HTTPS.
      */
     private URI requestDataUri(URI apiUri) {
         ResponseEntity<byte[]> response = request(apiUri, true, "daily envelope");
@@ -128,8 +127,7 @@ public class AemetOpenDataClient {
     }
 
     /**
-     * Every element must be an object of the requested station with a date inside
-     * the window.
+     * Cada elemento debe ser un objeto de la estación solicitada con una fecha dentro del tramo.
      */
     private void validateDailyRecords(String text, String stationId, DateChunk chunk) {
         JsonNode records = parse(text, "AEMET daily data is not valid JSON.");
@@ -161,10 +159,11 @@ public class AemetOpenDataClient {
     }
 
     /**
-     * One GET; the API key travels only on the envelope request. Causes are dropped
-     * on purpose.
+     * Ejecuta una petición GET. La clave de la API solo se envía en la petición
+     * inicial. Las causas de los errores se descartan deliberadamente.
      */
     private ResponseEntity<byte[]> request(URI uri, boolean includeApiKey, String stage) {
+        pacer.beforeRequest();
         try {
             RestClient.RequestHeadersSpec<?> request = restClient.get().uri(uri);
             if (includeApiKey) {

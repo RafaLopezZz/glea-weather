@@ -3,10 +3,9 @@ package com.glea.weather.aemet;
 import java.util.Arrays;
 
 /**
- * Exact bytes of an AEMET "datos" response plus the Content-Type it was served
- * with.
- * The bytes are never decoded or rewritten; the charset is kept so Python can
- * read them later.
+ * Bytes exactos de una respuesta "datos" de AEMET, junto con su Content-Type.
+ * Los bytes no se decodifican ni se reescriben; se conserva la codificación
+ * para que Python pueda leerlos más adelante.
  */
 public record AemetPayload(byte[] body, String contentType) {
 

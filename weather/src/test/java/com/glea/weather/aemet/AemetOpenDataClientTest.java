@@ -3,6 +3,9 @@ package com.glea.weather.aemet;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -32,7 +35,7 @@ class AemetOpenDataClientTest {
 
         private final RestClient.Builder builder = RestClient.builder();
         private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        private final AemetOpenDataClient client = new AemetOpenDataClient(builder, "test-api-key");
+        private final AemetOpenDataClient client = new AemetOpenDataClient(builder, "test-api-key", RequestPacer.none());
 
         private void expectEnvelope(String json) {
                 server.expect(requestTo(API_URL))
@@ -63,8 +66,8 @@ class AemetOpenDataClientTest {
 
         @Test
         void returnsTheExactBytesAndContentTypeWithoutForwardingTheKey() {
-                // "PEÑAS" with a non-ASCII byte in ISO-8859-15, decimal comma and a special
-                // value: all must survive.
+                // Deben conservarse «PEÑAS» con un byte no ASCII en ISO-8859-15, la coma decimal
+                // y el valor especial.
                 byte[] original = """
                                 [ {"fecha":"2025-01-01","indicativo":"7211B","nombre":"PEÑAS","tmin":"7,8","prec":"Acum"} ]
                                 """
@@ -74,16 +77,19 @@ class AemetOpenDataClientTest {
                                 .andExpect(headerDoesNotExist("api_key"))
                                 .andRespond(withSuccess(original, TEXT_LATIN9));
 
-                AemetPayload payload = client.fetchDaily("7211B", JANUARY);
+                RequestPacer pacer = mock(RequestPacer.class);
+                AemetPayload payload = new AemetOpenDataClient(builder, "test-api-key", pacer)
+                                .fetchDaily("7211B", JANUARY);
 
                 assertArrayEquals(original, payload.body());
                 assertEquals("text/plain;charset=ISO-8859-15", payload.contentType());
+                verify(pacer, times(2)).beforeRequest();
                 server.verify();
         }
 
         @Test
         void failsWithoutApiKeyAndSendsNothing() {
-                AemetOpenDataClient noKey = new AemetOpenDataClient(builder, " ");
+                AemetOpenDataClient noKey = new AemetOpenDataClient(builder, " ", RequestPacer.none());
 
                 IllegalStateException error = assertThrows(IllegalStateException.class,
                                 () -> noKey.fetchDaily("7211B", JANUARY));
@@ -165,8 +171,7 @@ class AemetOpenDataClientTest {
         @Test
         void refusesRecordsOutsideTheRequestedWindow() {
                 expectOkEnvelope();
-                // 2025-02-01 is the exclusive end of [2025-01-01, 2025-02-01): it must be
-                // rejected.
+                // El 2025-02-01 es el fin exclusivo de [2025-01-01, 2025-02-01): debe rechazarse.
                 server.expect(requestTo(DATA_URL)).andRespond(withSuccess(
                                 "[{\"fecha\":\"2025-02-01\",\"indicativo\":\"7211B\"}]"
                                                 .getBytes(StandardCharsets.US_ASCII),

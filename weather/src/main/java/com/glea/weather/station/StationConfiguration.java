@@ -9,7 +9,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * JDBC wiring for manual catalogue imports; bean creation opens no connections.
+ * Configuración JDBC para importar el catálogo manualmente. Crear los beans no abre conexiones.
  */
 @Configuration(proxyBeanMethods = false)
 public class StationConfiguration {

@@ -1,9 +1,9 @@
 package com.glea.weather.raw;
 
 /**
- * What was written to disk: path relative to the RAW root (always with '/'),
- * size and SHA-256.
- * These are the values recorded in raw_files and in the run manifest.
+ * Datos del fichero escrito en disco: ruta relativa al directorio raíz de RAW
+ * (siempre con '/'), tamaño y SHA-256.
+ * Estos valores se registran en raw_files y en el manifiesto de la ejecución.
  */
 public record StoredRawFile(String relativePath, long byteSize, String sha256) {
 }

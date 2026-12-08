@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -51,42 +52,44 @@ import java.util.stream.Stream;
 import org.springframework.http.MediaType;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.glea.weather.aemet.RequestPacer;
+
 /**
- * Tests for {@link AemetRunner}.
+ * Pruebas de {@link AemetRunner}.
  */
 public class AemetRunnerTest {
 
     private final StationRepository repository = mock(StationRepository.class);
 
-    /** Tests that the runner fails when AEMET returns an unauthorized response. */
+    /** Comprueba que el ejecutor falla cuando AEMET devuelve una respuesta de acceso no autorizado. */
     @Test
     void shouldFailWhenAemetReturnsUnauthorized() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
-        // Act
+        // Ejecución
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
-        // Assert
+        // Comprobación
         assertEquals("AEMET inventory HTTP request failed. Status: 401", error.getMessage());
         server.verify();
     }
 
     @Test
     void shouldRejectRedirectFromSecondRequest() {
-        // Arrange
+        // Preparación
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
 
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
@@ -111,10 +114,10 @@ public class AemetRunnerTest {
                                 [{"indicativo":"7211B"}]
                                 """));
 
-        // Act + Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
-                runner::run);
+                runner::importStationInventory);
 
         assertNotNull(error.getMessage());
         assertTrue(error.getMessage().contains("302"));
@@ -124,11 +127,11 @@ public class AemetRunnerTest {
 
     @Test
     void shouldRejectRedirectFromInventoryRequest() {
-        // Arrange
+        // Preparación
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
 
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
@@ -143,10 +146,10 @@ public class AemetRunnerTest {
                                 }
                                 """));
 
-        // Act + Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
-                runner::run);
+                runner::importStationInventory);
 
         assertEquals("AEMET inventory HTTP request failed. Status: 302",
                 error.getMessage());
@@ -154,86 +157,86 @@ public class AemetRunnerTest {
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL is missing. */
+    /** Comprueba que el ejecutor falla cuando falta la URL de «datos». */
     @Test
     void shouldFailWhenDatosUrlIsMissing() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(withSuccess("{\"estado\":200,\"descripcion\":\"exito\"}", MediaType.APPLICATION_JSON));
 
-        // Act
+        // Ejecución
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
-        // Assert
+        // Comprobación
         assertEquals("Missing datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL is empty. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» está vacía. */
     @Test
     void shouldFailWhenDatosUrlIsEmpty() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(withSuccess("{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"\"}",
                         MediaType.APPLICATION_JSON));
 
-        // Act
+        // Ejecución
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
-        // Assert
+        // Comprobación
         assertEquals("Missing datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL is not a string. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» no es una cadena. */
     @Test
     void shouldFailWhenDatosUrlIsNotAString() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(withSuccess("{\"estado\":200,\"descripcion\":\"exito\",\"datos\":123}",
                         MediaType.APPLICATION_JSON));
 
-        // Act
+        // Ejecución
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
-        // Assert
+        // Comprobación
         assertEquals("Missing datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner accepts a valid datos URL. */
+    /** Comprueba que el ejecutor acepta una URL válida de «datos». */
     @Test
     void shouldAcceptWhenDatosUrlIsValid() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
@@ -246,32 +249,32 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":\"7211B\",\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         assertDoesNotThrow(() -> {
-            runner.run();
+            runner.importStationInventory();
         });
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL is malformed. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» está mal formada. */
     @Test
     void shouldFailWhenDatosUrlIsMalformed() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"hola\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
         assertEquals("Invalid datos URL.", error.getMessage());
@@ -279,92 +282,92 @@ public class AemetRunnerTest {
     }
 
     /**
-     * Tests that the runner fails when the datos URL uses HTTP instead of HTTPS.
+     * Comprueba que el ejecutor falla cuando la URL de «datos» usa HTTP en lugar de HTTPS.
      */
     @Test
     void shouldFailWhenDatosUrlUsesHttp() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"http://opendata.aemet.es/opendata/\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
         assertEquals("Invalid datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL has an allowed host. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» tiene un servidor no permitido. */
     @Test
     void shouldFailWhenDatosUrlHostIsNotAllowed() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"https://example.com/opendata/\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
         assertEquals("Invalid datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL has an invalid port. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» tiene un puerto no válido. */
     @Test
     void shouldFailWhenDatosUrlPortIsNotAllowed() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"https://opendata.aemet.es:8443/opendata/\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
 
         assertEquals("Invalid datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner accepts a valid datos URL with port 443. */
+    /** Comprueba que el ejecutor acepta una URL válida de «datos» con el puerto 443. */
     @Test
     void shouldAcceptWhenDatosUrlUsesPort443() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
@@ -377,56 +380,56 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":\"7211B\",\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         assertDoesNotThrow(() -> {
-            runner.run();
+            runner.importStationInventory();
         });
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL contains user info. */
+    /** Comprueba que el ejecutor falla cuando la URL de «datos» contiene información de usuario. */
     @Test
     void shouldFailWhenDatosUrlContainsUserInfo() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"https://user:password@opendata.aemet.es/opendata/\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Invalid datos URL.", error.getMessage());
         server.verify();
     }
 
-    /** Tests that the runner fails when the datos URL has invalid syntax. */
+    /** Comprueba que el ejecutor falla cuando la sintaxis de la URL de «datos» no es válida. */
     @Test
     void shouldFailWhenDatosUrlHasInvalidSyntax() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andRespond(
                         withSuccess(
                                 "{\"estado\":200,\"descripcion\":\"exito\",\"datos\":\"https://opendata.aemet.es/una ruta\"}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Invalid datos URL.", error.getMessage());
         server.verify();
@@ -436,12 +439,12 @@ public class AemetRunnerTest {
     void shouldDownloadStationData() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -456,9 +459,9 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":\"7211B\",\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         assertDoesNotThrow(() -> {
-            runner.run();
+            runner.importStationInventory();
         });
         server.verify();
     }
@@ -467,12 +470,12 @@ public class AemetRunnerTest {
     void shouldFailWhenDownloadedDataIsNotJson() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -487,9 +490,9 @@ public class AemetRunnerTest {
                                 "<html><body>Not JSON</body></html>",
                                 MediaType.TEXT_HTML));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Downloaded content is not valid JSON.", error.getMessage());
         server.verify();
@@ -499,12 +502,12 @@ public class AemetRunnerTest {
     void shouldFailWhenDownloadedDataIsNotAnArray() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -519,9 +522,9 @@ public class AemetRunnerTest {
                                 "{}",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Downloaded station data must be an array.", error.getMessage());
         server.verify();
@@ -531,12 +534,12 @@ public class AemetRunnerTest {
     void shouldFailWhenStationEntryIsNotAnObject() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -551,9 +554,9 @@ public class AemetRunnerTest {
                                 "[123]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Downloaded station entry must be an object.", error.getMessage());
         server.verify();
@@ -563,12 +566,12 @@ public class AemetRunnerTest {
     void shouldFailWhenLaterStationEntryIsNotAnObject() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -583,9 +586,9 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":\"7211B\"}, 123]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Downloaded station entry must be an object.", error.getMessage());
         server.verify();
@@ -595,12 +598,12 @@ public class AemetRunnerTest {
     void shouldFailWhenStationIdentifierIsMissing() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -615,9 +618,9 @@ public class AemetRunnerTest {
                                 "[{}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
+        // Ejecución y comprobación
         IllegalStateException error = assertThrows(IllegalStateException.class, () -> {
-            runner.run();
+            runner.importStationInventory();
         });
         assertEquals("Station identifier is missing.", error.getMessage());
         server.verify();
@@ -627,12 +630,12 @@ public class AemetRunnerTest {
     void shouldFailWhenStationIdentifierIsNull() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -647,8 +650,8 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":null,\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.run());
+        // Ejecución y comprobación
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Station identifier is missing.", error.getMessage());
         server.verify();
@@ -658,12 +661,12 @@ public class AemetRunnerTest {
     void shouldFailWhenStationIdentifierIsNotAString() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -678,8 +681,8 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":123,\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.run());
+        // Ejecución y comprobación
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Station identifier must be a string.", error.getMessage());
         server.verify();
@@ -689,12 +692,12 @@ public class AemetRunnerTest {
     void shouldFailWhenStationIdentifierIsEmpty() {
         RestClient.Builder clientBuilder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(clientBuilder).build();
-        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(clientBuilder, "test-api-key", repository, RequestPacer.none());
 
         String expectedUrl = "https://opendata.aemet.es/opendata/api/valores/climatologicos/inventarioestaciones/estaciones/7211B";
         String datosUrl = "https://opendata.aemet.es/opendata/datos/estacion_7211B.json";
 
-        // Arrange
+        // Preparación
         server.expect(requestTo(expectedUrl))
                 .andExpect(header("api_key", "test-api-key"))
                 .andRespond(
@@ -709,8 +712,8 @@ public class AemetRunnerTest {
                                 "[{\"indicativo\":\"\",\"nombre\":\"TEST STATION\"}]",
                                 MediaType.APPLICATION_JSON));
 
-        // Act & Assert
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> runner.run());
+        // Ejecución y comprobación
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Station identifier must not be blank.", error.getMessage());
         server.verify();
@@ -723,11 +726,11 @@ public class AemetRunnerTest {
     void shouldDistinguishApplicationFailureFromHttpFailure() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":401,\"descripcion\":\"private response text\"}", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET application request failed.", error.getMessage());
         assertNull(error.getCause());
@@ -738,10 +741,10 @@ public class AemetRunnerTest {
     void shouldRejectEmptyFirstResponseBodyWithoutExposingResponse() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess("", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory response body is empty.", error.getMessage());
         assertNull(error.getCause());
@@ -752,10 +755,10 @@ public class AemetRunnerTest {
     void shouldRejectNullFirstResponseBody() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess());
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory response body is empty.", error.getMessage());
         server.verify();
@@ -765,10 +768,10 @@ public class AemetRunnerTest {
     void shouldRejectWhitespaceFirstResponseBody() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(" \r\n ", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory response body is empty.", error.getMessage());
         server.verify();
@@ -778,10 +781,10 @@ public class AemetRunnerTest {
     void shouldDistinguishMalformedInventoryJsonFromInvalidEnvelopeStructure() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess("{broken", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory response is not valid JSON.", error.getMessage());
         assertNull(error.getCause());
@@ -792,10 +795,10 @@ public class AemetRunnerTest {
     void shouldRejectInventoryEnvelopeWithoutApplicationStatusAsStructureError() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory response has invalid estado.", error.getMessage());
         server.verify();
@@ -806,10 +809,10 @@ public class AemetRunnerTest {
         for (String body : new String[] { "[]", "true" }) {
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-            AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+            AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
             server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
 
-            IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+            IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
             assertEquals("AEMET inventory response must be an object.", error.getMessage());
             server.verify();
@@ -821,10 +824,10 @@ public class AemetRunnerTest {
         for (String body : new String[] { "{\"estado\":null}", "{\"estado\":\"200\"}" }) {
             RestClient.Builder builder = RestClient.builder();
             MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-            AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+            AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
             server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
 
-            IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+            IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
             assertEquals("AEMET inventory response has invalid estado.", error.getMessage());
             server.verify();
@@ -900,9 +903,9 @@ public class AemetRunnerTest {
             }
         };
         RestClient.Builder builder = RestClient.builder().requestFactory(requestFactory);
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET data transport request failed.", error.getMessage());
         assertNull(error.getCause());
@@ -914,12 +917,12 @@ public class AemetRunnerTest {
     void shouldRejectWhitespaceSecondResponseBody() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL)).andRespond(withSuccess(" \r\n ", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Downloaded station data response body is empty.", error.getMessage());
         assertNull(error.getCause());
@@ -930,12 +933,12 @@ public class AemetRunnerTest {
     void shouldRejectNullSecondResponseBody() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL)).andRespond(withSuccess());
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Downloaded station data response body is empty.", error.getMessage());
         server.verify();
@@ -945,12 +948,12 @@ public class AemetRunnerTest {
     void shouldRejectEmptySecondResponseBody() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL)).andRespond(withSuccess("", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Downloaded station data response body is empty.", error.getMessage());
         server.verify();
@@ -960,12 +963,12 @@ public class AemetRunnerTest {
     void shouldRejectEmptyStationInventory() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL)).andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Downloaded station data must not be empty.", error.getMessage());
         server.verify();
@@ -975,13 +978,13 @@ public class AemetRunnerTest {
     void shouldRejectWhitespaceStationIdentifier() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL))
                 .andRespond(withSuccess("[{\"indicativo\":\" \\t \"}]", MediaType.APPLICATION_JSON));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("Station identifier must not be blank.", error.getMessage());
         server.verify();
@@ -1001,13 +1004,13 @@ public class AemetRunnerTest {
     void shouldMapHttpClientFailureAtDataStageWithoutCredential() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                 "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
         server.expect(requestTo(DATA_URL)).andExpect(headerDoesNotExist("api_key"))
                 .andRespond(withStatus(HttpStatus.FORBIDDEN));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET data HTTP request failed. Status: 403", error.getMessage());
         assertNull(error.getCause());
@@ -1016,15 +1019,15 @@ public class AemetRunnerTest {
 
     @Test
     void shouldRejectMissingApiKeyWithoutMakingARequest() {
-        AemetRunner runner = new AemetRunner(RestClient.builder(), null, repository);
+        AemetRunner runner = new AemetRunner(RestClient.builder(), null, repository, RequestPacer.none());
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET API key is missing or invalid.", error.getMessage());
         assertNull(error.getCause());
 
         IllegalStateException blankError = assertThrows(IllegalStateException.class,
-                () -> new AemetRunner(RestClient.builder(), " \t ", repository).run());
+                () -> new AemetRunner(RestClient.builder(), " \t ", repository, RequestPacer.none()).importStationInventory());
         assertEquals("AEMET API key is missing or invalid.", blankError.getMessage());
     }
 
@@ -1033,9 +1036,9 @@ public class AemetRunnerTest {
         RestClient.Builder builder = RestClient.builder().requestFactory((uri, method) -> {
             throw new java.io.IOException("test-api-key?secret=query-payload");
         });
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals("AEMET inventory transport request failed.", error.getMessage());
         assertNull(error.getCause());
@@ -1048,7 +1051,7 @@ public class AemetRunnerTest {
         String linkedUrl = "https://opendata.aemet.es/opendata/datos/estacion.json?private=query-value";
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         server.expect(requestTo(INVENTORY_URL)).andExpect(header("api_key", "test-api-key"))
                 .andRespond(withSuccess(
                         "{\"estado\":200,\"datos\":\"" + linkedUrl + "\"}", MediaType.APPLICATION_JSON));
@@ -1059,7 +1062,7 @@ public class AemetRunnerTest {
         java.io.ByteArrayOutputStream captured = new java.io.ByteArrayOutputStream();
         try {
             System.setOut(new java.io.PrintStream(captured));
-            runner.run();
+            runner.importStationInventory();
         } finally {
             System.setOut(originalOut);
         }
@@ -1073,11 +1076,11 @@ public class AemetRunnerTest {
 
     @Test
     void shouldRejectStationDifferentFromRequestedOne() {
-        // Arrange: preparar el cliente y el servidor simulado
+        // Preparación: configurar el cliente y el servidor simulado
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
 
         server.expect(requestTo(INVENTORY_URL))
                 .andExpect(header("api_key", "test-api-key"))
@@ -1091,10 +1094,10 @@ public class AemetRunnerTest {
                         "[{\"indicativo\":\"9999X\"}]",
                         MediaType.APPLICATION_JSON));
 
-        // Act & Assert: exigir el rechazo de la estación incorrecta
+        // Ejecución y comprobación: exigir el rechazo de la estación incorrecta
         IllegalStateException error = assertThrows(
                 IllegalStateException.class,
-                runner::run);
+                runner::importStationInventory);
 
         assertEquals(
                 "Station identifier does not match requested station.",
@@ -1112,7 +1115,9 @@ public class AemetRunnerTest {
         when(repository.findId("AEMET", "7211B")).thenReturn(Optional.empty());
         when(repository.save("AEMET", "7211B", name)).thenReturn(73L);
 
-        assertEquals(73L, new AemetRunner(builder, "test-api-key", repository).importStationInventory());
+        RequestPacer pacer = mock(RequestPacer.class);
+        assertEquals(73L, new AemetRunner(builder, "test-api-key", repository, pacer).importStationInventory());
+        verify(pacer, times(2)).beforeRequest();
 
         var order = inOrder(repository);
         order.verify(repository).findId("AEMET", "7211B");
@@ -1136,7 +1141,8 @@ public class AemetRunnerTest {
                 "[{\"indicativo\":\"7211B\",\"nombre\":\"Different name\"}]");
         when(repository.findId("AEMET", "7211B")).thenReturn(Optional.of(42L));
 
-        assertEquals(42L, new AemetRunner(builder, "test-api-key", repository).importStationInventory());
+        assertEquals(42L, new AemetRunner(builder, "test-api-key", repository, RequestPacer.none())
+                .importStationInventory());
 
         verify(repository).findId("AEMET", "7211B");
         verifyNoMoreInteractions(repository);
@@ -1159,7 +1165,7 @@ public class AemetRunnerTest {
         MockRestServiceServer server = inventoryResponse(builder, body);
 
         assertThrows(IllegalStateException.class,
-                () -> new AemetRunner(builder, "test-api-key", repository).run());
+                () -> new AemetRunner(builder, "test-api-key", repository, RequestPacer.none()).importStationInventory());
 
         verifyNoInteractions(repository);
         server.verify();
@@ -1179,7 +1185,7 @@ public class AemetRunnerTest {
         }
 
         assertSame(failure, assertThrows(DataAccessResourceFailureException.class,
-                () -> new AemetRunner(builder, "test-api-key", repository).run()));
+                () -> new AemetRunner(builder, "test-api-key", repository, RequestPacer.none()).importStationInventory()));
 
         verify(repository).findId("AEMET", "7211B");
         if (failSave) {
@@ -1200,7 +1206,7 @@ public class AemetRunnerTest {
     private void assertHttpServerFailure(String failedUrl, boolean failDataRequest) {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository);
+        AemetRunner runner = new AemetRunner(builder, "test-api-key", repository, RequestPacer.none());
         if (failDataRequest) {
             server.expect(requestTo(INVENTORY_URL)).andRespond(withSuccess(
                     "{\"estado\":200,\"datos\":\"" + DATA_URL + "\"}", MediaType.APPLICATION_JSON));
@@ -1211,7 +1217,7 @@ public class AemetRunnerTest {
         }
         request.andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
 
-        IllegalStateException error = assertThrows(IllegalStateException.class, runner::run);
+        IllegalStateException error = assertThrows(IllegalStateException.class, runner::importStationInventory);
 
         assertEquals(failDataRequest ? "AEMET data HTTP request failed. Status: 500"
                 : "AEMET inventory HTTP request failed. Status: 500", error.getMessage());

@@ -59,7 +59,7 @@ class AemetTransportTest {
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
             } catch (IOException ignored) {
-                // The client is expected to close the timed-out loopback request.
+                // El cliente debe cerrar la petición local al agotarse el tiempo de espera.
             } finally {
                 exchange.close();
             }

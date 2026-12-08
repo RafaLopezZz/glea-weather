@@ -94,7 +94,7 @@ class StationRepositoryTest {
     @Test
     @SuppressWarnings("unchecked")
     void returnsIdWhenStationExists() {
-        // Arrange: preparar JDBC simulado
+        // Preparación: configurar JDBC simulado
         JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);
         JdbcClient.MappedQuerySpec<Long> query = mock(JdbcClient.MappedQuerySpec.class);
 
@@ -110,10 +110,10 @@ class StationRepositoryTest {
         when(statement.query(Long.class)).thenReturn(query);
         when(query.optional()).thenReturn(Optional.of(42L));
 
-        // Act: ejecutar nuestro método real
+        // Ejecución: llamar al método real
         Optional<Long> result = repository.findId("AEMET", "0012b");
 
-        // Assert: comprobar el identificador recibido
+        // Comprobación: verificar el identificador recibido
         assertEquals(Optional.of(42L), result);
         verify(query).optional();
     }
@@ -121,7 +121,7 @@ class StationRepositoryTest {
     @Test
     @SuppressWarnings("unchecked")
     void returnsEmptyWhenStationDoesNotExist() {
-        // Arrange: preparar JDBC simulado
+        // Preparación: configurar JDBC simulado
         JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);
         JdbcClient.MappedQuerySpec<Long> query = mock(JdbcClient.MappedQuerySpec.class);
 
@@ -137,10 +137,10 @@ class StationRepositoryTest {
         when(statement.query(Long.class)).thenReturn(query);
         when(query.optional()).thenReturn(Optional.empty());
 
-        // Act: ejecutar nuestro método real
+        // Ejecución: llamar al método real
         Optional<Long> result = repository.findId("AEMET", "0012b");
 
-        // Assert: comprobar el identificador recibido
+        // Comprobación: verificar el identificador recibido
         assertEquals(Optional.empty(), result);
         verify(query).optional();
     }

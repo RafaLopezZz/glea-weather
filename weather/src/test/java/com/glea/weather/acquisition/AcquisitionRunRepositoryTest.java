@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -109,6 +110,91 @@ class AcquisitionRunRepositoryTest {
                     assertEquals(1, context.getBeansOfType(AcquisitionRunRepository.class).size());
                     verifyNoInteractions(jdbc);
                 });
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1, 2})
+    void updatesResultOnlyOnce(int rows) {
+        JdbcClient.StatementSpec statement = prepareUpdate("""
+                UPDATE public.acquisition_runs
+                SET result = :result, completed_at = :completedAt
+                WHERE run_id = :runId AND result IS NULL
+                """, "result", "complete", "completedAt", REQUESTED_AT.atOffset(ZoneOffset.UTC), rows);
+
+        if (rows == 1) {
+            repository.markResult(ID, "complete", REQUESTED_AT);
+        } else {
+            assertThrows(IllegalStateException.class, () -> repository.markResult(ID, "complete", REQUESTED_AT));
+        }
+        verify(statement).update();
+    }
+
+    @ParameterizedTest
+    @MethodSource("persistenceUpdates")
+    void updatesPersistenceOnlyOnAllowedTransition(String status, Instant at, String condition, int rows) {
+        JdbcClient.StatementSpec statement = prepareUpdate("""
+                UPDATE public.acquisition_runs
+                SET persistence_status = :status, persisted_at = :persistedAt
+                WHERE run_id = :runId AND %s
+                """.formatted(condition), "status", status, "persistedAt",
+                at == null ? null : at.atOffset(ZoneOffset.UTC), rows);
+
+        if (rows == 1) {
+            repository.markPersistence(ID, status, at);
+        } else {
+            assertThrows(IllegalStateException.class, () -> repository.markPersistence(ID, status, at));
+        }
+        verify(statement).update();
+    }
+
+    static Stream<Arguments> persistenceUpdates() {
+        return Stream.of(0, 1, 2).flatMap(rows -> Stream.of(
+                Arguments.of("complete", REQUESTED_AT, "result = 'complete' AND persistence_status IN ('pending','failed')",
+                        rows),
+                Arguments.of("failed", null, "persistence_status <> 'complete'", rows)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidUpdates")
+    void rejectsInvalidUpdatesBeforeJdbc(boolean persistence, UUID runId, String status, Instant at) {
+        assertThrows(IllegalArgumentException.class, () -> {
+            if (persistence) {
+                repository.markPersistence(runId, status, at);
+            } else {
+                repository.markResult(runId, status, at);
+            }
+        });
+        verifyNoInteractions(jdbc);
+    }
+
+    static Stream<Arguments> invalidUpdates() {
+        Instant tooPrecise = REQUESTED_AT.plusNanos(1);
+        return Stream.of(
+                Arguments.of(false, null, "complete", REQUESTED_AT),
+                Arguments.of(false, ID, null, REQUESTED_AT),
+                Arguments.of(false, ID, "complete", null),
+                Arguments.of(false, ID, "complete", tooPrecise),
+                Arguments.of(true, null, "failed", null),
+                Arguments.of(true, ID, null, null),
+                Arguments.of(true, ID, "pending", null),
+                Arguments.of(true, ID, "complete", tooPrecise));
+    }
+
+    @Test
+    void rejectsNullStateLookupBeforeJdbc() {
+        assertThrows(IllegalArgumentException.class, () -> repository.findState(null));
+        verifyNoInteractions(jdbc);
+    }
+
+    private JdbcClient.StatementSpec prepareUpdate(String sql, String statusName, String status,
+            String timeName, Object time, int rows) {
+        JdbcClient.StatementSpec statement = mock(JdbcClient.StatementSpec.class);
+        when(jdbc.sql(sql)).thenReturn(statement);
+        when(statement.param(statusName, status)).thenReturn(statement);
+        when(statement.param(timeName, time)).thenReturn(statement);
+        when(statement.param("runId", ID)).thenReturn(statement);
+        when(statement.update()).thenReturn(rows);
+        return statement;
     }
 
     private JdbcClient.StatementSpec prepareInsert(AcquisitionRun run) {

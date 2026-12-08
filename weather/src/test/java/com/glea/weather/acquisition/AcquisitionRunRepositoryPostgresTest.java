@@ -109,6 +109,63 @@ class AcquisitionRunRepositoryPostgresTest {
                 }
         }
 
+        @Test
+        void enforcesRunTransitionsOnRealPostgres() throws Exception {
+                String url = requiredEnvironment("GLEAWEATHER_TEST_JDBC_URL");
+                assertTrue(url.startsWith("jdbc:postgresql://") && url.endsWith("/gleaweather_test"),
+                                "Use an explicit PostgreSQL URL ending in /gleaweather_test without URL parameters");
+                DriverManagerDataSource dataSource = new DriverManagerDataSource(url,
+                                requiredEnvironment("GLEAWEATHER_TEST_DB_USER"),
+                                requiredEnvironment("GLEAWEATHER_TEST_DB_PASSWORD"));
+
+                try (Connection connection = dataSource.getConnection()) {
+                        JdbcClient jdbc = JdbcClient.create(new SingleConnectionDataSource(connection, true));
+                        assertEquals("gleaweather_test",
+                                        jdbc.sql("SELECT current_database()").query(String.class).single());
+                        connection.setAutoCommit(false);
+                        try {
+                                long stationId = new StationRepository(jdbc).save(
+                                                "RUN_TEST_" + Long.toUnsignedString(System.nanoTime()),
+                                                "RUN-STATION", null);
+                                AcquisitionRunRepository repository = new AcquisitionRunRepository(jdbc);
+                                LocalDate start = LocalDate.of(2025, 1, 1);
+                                Instant requestedAt = Instant.parse("2025-02-01T10:00:00.123456Z");
+                                Instant completedAt = requestedAt.plusSeconds(1);
+                                Instant persistedAt = completedAt.plusSeconds(1);
+                                UUID completeId = UUID.randomUUID();
+                                UUID retryId = UUID.randomUUID();
+                                UUID failedId = UUID.randomUUID();
+                                for (UUID id : new UUID[] { completeId, retryId, failedId }) {
+                                        assertEquals(1, repository.save(new AcquisitionRun(
+                                                        id, stationId, start, start.plusDays(1), requestedAt)));
+                                }
+                                assertEquals(new RunState(null, "pending"), repository.findState(completeId).orElseThrow());
+                                repository.markResult(completeId, "complete", completedAt);
+                                assertThrows(IllegalStateException.class,
+                                                () -> repository.markResult(completeId, "failed", completedAt));
+                                repository.markPersistence(completeId, "complete", persistedAt);
+                                assertThrows(IllegalStateException.class,
+                                                () -> repository.markPersistence(completeId, "failed", null));
+                                assertEquals(new RunState("complete", "complete"),
+                                                repository.findState(completeId).orElseThrow());
+
+                                repository.markResult(retryId, "complete", completedAt);
+                                repository.markPersistence(retryId, "failed", null);
+                                assertEquals(new RunState("complete", "failed"), repository.findState(retryId).orElseThrow());
+                                repository.markPersistence(retryId, "complete", persistedAt);
+                                assertEquals(new RunState("complete", "complete"), repository.findState(retryId).orElseThrow());
+
+                                repository.markResult(failedId, "failed", completedAt);
+                                assertThrows(IllegalStateException.class,
+                                                () -> repository.markPersistence(failedId, "complete", persistedAt));
+                                assertEquals(new RunState("failed", "pending"), repository.findState(failedId).orElseThrow());
+                                assertTrue(repository.findState(UUID.randomUUID()).isEmpty());
+                        } finally {
+                                connection.rollback();
+                        }
+                }
+        }
+
         private static String requiredEnvironment(String name) {
                 String value = System.getenv(name);
                 assertNotNull(value, "Set " + name + " explicitly before enabling the PostgreSQL test");

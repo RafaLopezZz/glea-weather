@@ -9,7 +9,7 @@ import org.springframework.web.client.RestClient;
 import com.glea.weather.station.AemetRunner;
 import com.glea.weather.station.StationRepository;
 
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @SpringBootTest(properties = { "spring.config.import=", "AEMET_API_KEY=test-only-placeholder",
         "spring.datasource.url=jdbc:no-real-driver:offline",
@@ -42,7 +42,7 @@ class WeatherApplicationTests {
         org.junit.jupiter.api.Assertions.assertNotNull(dataSource);
         org.junit.jupiter.api.Assertions.assertNotNull(jdbcClient);
         org.junit.jupiter.api.Assertions.assertNotNull(stationRepository);
-        verify(runner).run();
+        verifyNoInteractions(runner);
     }
 
 }

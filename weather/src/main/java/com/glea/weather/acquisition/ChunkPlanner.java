@@ -5,14 +5,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Splits a requested period [start, end) into consecutive windows that AEMET
- * accepts.
- * Each window starts exactly where the previous one ended, so the windows never
- * overlap and never leave gaps. No network or database access.
+ * Divide el periodo solicitado [inicio, fin) en tramos consecutivos que AEMET acepta.
+ * Cada tramo empieza justo donde termina el anterior, sin solaparse ni dejar huecos.
+ * No accede a la red ni a la base de datos.
  */
 public final class ChunkPlanner {
 
-    /** Window length used by the climaemet reference client for one station. */
+    /** Duración del tramo que usa el cliente de referencia climaemet para una estación. */
     static final int MAX_MONTHS = 5;
 
     private ChunkPlanner() {
