@@ -1,7 +1,7 @@
 """Construcción del dataset diario con el corte retrospectivo D−2."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from math import cos, pi, sin
 from pathlib import Path
 
@@ -19,12 +19,15 @@ M1_FEATURES = [*_LAG_COLUMNS["tmin"], *_LAG_COLUMNS["tmax"], "doy_sin", "doy_cos
 M2_FEATURES = [*M1_FEATURES, *_LAG_COLUMNS["prec"]]
 
 
-def build_from_records(records: pd.DataFrame, target: str) -> pd.DataFrame:
-    """Construye el calendario completo y conserva los NaN para auditar descartes."""
+def build_from_records(
+    records: pd.DataFrame, target: str, *, calendar_end: date | None = None,
+) -> pd.DataFrame:
+    """Construye el calendario hasta el fin indicado y conserva los NaN."""
     if target not in _TARGETS:
         raise ValueError(f"El objetivo debe ser uno de estos: {', '.join(_TARGETS)}.")
 
-    calendar = pd.date_range(config.CALENDAR_START, config.CALENDAR_END, freq="D", name="record_date")
+    end = config.CALENDAR_END if calendar_end is None else calendar_end
+    calendar = pd.date_range(config.CALENDAR_START, end, freq="D", name="record_date")
     values = pd.DataFrame(
         {
             variable: [parsing.to_float(payload.get(variable))[0] for payload in records["payload"]]

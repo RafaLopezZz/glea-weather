@@ -1,0 +1,59 @@
+{
+  "header": "Exploratorio (8-12-2026). Evaluado solo en validación; el test permanece reservado. No modifica la conclusión principal del proyecto.",
+  "targets": {
+    "tmin": {
+      "train": {
+        "calendar_rows": 4383,
+        "retained_rows": 3927,
+        "discarded_total": 456,
+        "discarded_by_reason": {
+          "target": 6,
+          "M2": 119,
+          "dry_days": 105,
+          "prec_30": 194,
+          "prec_90": 434
+        }
+      },
+      "validation": {
+        "calendar_rows": 730,
+        "retained_rows": 521,
+        "discarded_total": 209,
+        "discarded_by_reason": {
+          "target": 7,
+          "M2": 122,
+          "dry_days": 91,
+          "prec_30": 120,
+          "prec_90": 180
+        }
+      },
+      "protocol_m2_validation_rows": 604
+    },
+    "tmax": {
+      "train": {
+        "calendar_rows": 4383,
+        "retained_rows": 3929,
+        "discarded_total": 454,
+        "discarded_by_reason": {
+          "target": 4,
+          "M2": 119,
+          "dry_days": 105,
+          "prec_30": 194,
+          "prec_90": 434
+        }
+      },
+      "validation": {
+        "calendar_rows": 730,
+        "retained_rows": 520,
+        "discarded_total": 210,
+        "discarded_by_reason": {
+          "target": 7,
+          "M2": 122,
+          "dry_days": 91,
+          "prec_30": 120,
+          "prec_90": 180
+        }
+      },
+      "protocol_m2_validation_rows": 603
+    }
+  }
+}

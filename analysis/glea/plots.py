@@ -137,5 +137,29 @@ def post_bias_extremes(metrics: list[dict], header: str) -> None:
     _save(figure, "post_bias_extremes.png")
 
 
+def explore_delta_mae(comparisons: list[dict], header: str) -> None:
+    """Dibuja las diferencias pareadas y sus IC en validación, frente a M1."""
+    figure, panels = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True, layout="constrained")
+    figure.suptitle("Diferencia de MAE frente a M1 en validación · IC del 95 %")
+    families = ("Ridge", "HGB")
+    for (target, label), panel in zip(_TARGET_LABELS.items(), panels):
+        for comparison, offset, color in (("M2−M1", -0.13, "C0"), ("M3−M1", 0.13, "C1")):
+            rows = {row["family"]: row for row in comparisons
+                    if row["target"] == target and row["comparison"] == comparison}
+            positions = [i + offset for i in range(len(families))]
+            for position, family in zip(positions, families):
+                row = rows[family]
+                low, high = row["ci_lower"], row["ci_upper"]
+                panel.errorbar(position, (low + high) / 2, yerr=(high - low) / 2,
+                               color=color, capsize=4, fmt="none")
+            panel.scatter(positions, [rows[family]["delta_mae"] for family in families],
+                          color=color, label=comparison, zorder=3)
+        panel.axhline(0, color="0.35", linestyle="--", linewidth=1)
+        panel.set_xticks(range(len(families)), families)
+        panel.set(title=label, xlabel="Familia de modelos", ylabel="ΔMAE (°C)")
+        panel.legend()
+    _save(figure, "explore_delta_mae.png", note=header)
+
+
 if __name__ == "__main__":
     main()

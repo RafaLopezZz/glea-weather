@@ -46,6 +46,16 @@ Para calcular el sesgo, la habilidad frente a M0 y el MAE por estación y en ext
 
 Los datasets y las predicciones congeladas no se sobrescriben. El módulo comprueba por SHA-256 ambos datasets congelados y también las predicciones si el protocolo registra su hash; si no lo registra, anota el hash calculado sin modificar el protocolo. Solo escribe las salidas `post_*` en `reports/` y `figures/`. Los extremos con menos de 20 fechas se marcan como muestra pequeña y no llevan intervalo de confianza. `run_all.py` ejecuta este paso después de las figuras cuando existe el protocolo congelado. Las métricas nuevas no intervienen en la selección ni en la conclusión principal.
 
+## Exploración de precipitación y rejilla HGB
+
+Desde `analysis/`, ejecuta este análisis por separado del protocolo:
+
+```powershell
+.\.venv\Scripts\python -m glea.explore
+```
+
+Selecciona los hiperparámetros por validación cruzada temporal dentro del entrenamiento y mide solo en validación, sobre las mismas fechas para M0, M1, M2 y M3 por objetivo. M3 añade la racha seca y dos acumulados estrictos de precipitación (30 y 90 días, sin imputación). Consulta `reports/explore_results.md` para ver la cobertura y las comparaciones. Solo se crean salidas `explore_*`; no se sobrescriben informes existentes. No forma parte de `run_all.py`, no usa el test ni modifica la conclusión principal.
+
 ## Exportación del visor
 
 Con el protocolo congelado, `run_all.py` exporta los datos del visor después de `post_metrics`. También puedes generar solo la exportación desde `analysis/`, sin conectar a la base de datos ni volver a entrenar:
