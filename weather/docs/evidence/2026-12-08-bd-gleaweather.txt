@@ -1,0 +1,6 @@
+                run_id                |  result  | persistence_status | registros | dias 
+--------------------------------------+----------+--------------------+-----------+------
+ 789ee503-e79a-4ea5-b9a5-0df1ff737296 | complete | complete           |       151 |  151
+ 755bbf9d-e888-4825-b2f0-a8e39cb4b9b6 | complete | complete           |      5844 | 5844
+(2 filas)
+
