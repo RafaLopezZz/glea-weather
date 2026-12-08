@@ -1,0 +1,16 @@
+2026-12-08T08:40:46.074434+00:00 audit: inicio
+2026-12-08T08:40:46.219924+00:00 audit: correcto
+2026-12-08T08:40:46.220926+00:00 dataset: inicio
+2026-12-08T08:40:46.451600+00:00 dataset: correcto
+2026-12-08T08:40:46.451600+00:00 comparación de hashes: inicio
+2026-12-08T08:40:46.463673+00:00 dataset_tmin.csv SHA-256 congelado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077 regenerado=e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077
+2026-12-08T08:40:46.463673+00:00 dataset_tmax.csv SHA-256 congelado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e regenerado=9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e
+2026-12-08T08:40:46.463673+00:00 reproducible: sí
+2026-12-08T08:40:46.469246+00:00 comparación de hashes: correcto
+2026-12-08T08:40:46.469246+00:00 copia de informes: inicio
+2026-12-08T08:40:46.476768+00:00 copia de informes: correcto
+2026-12-08T08:40:46.477772+00:00 selección: omitido (protocolo ya congelado)
+2026-12-08T08:40:46.477772+00:00 freeze: omitido (protocolo ya congelado)
+2026-12-08T08:40:46.477772+00:00 test: omitido (protocolo ya congelado)
+2026-12-08T08:40:46.477772+00:00 plots: inicio
+2026-12-08T08:40:47.137014+00:00 plots: correcto

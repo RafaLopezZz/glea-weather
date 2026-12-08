@@ -1,0 +1,32 @@
+{
+  "tmin": {
+    "rows_by_split": {
+      "train": 4260,
+      "validation": 604,
+      "test": 731
+    },
+    "discarded_total": 249,
+    "discarded_by_reason": {
+      "objetivo ausente": 13,
+      "retardo ausente: tmin": 51,
+      "retardo ausente: tmax": 49,
+      "retardo ausente: prec": 198,
+      "sin historial suficiente": 8
+    }
+  },
+  "tmax": {
+    "rows_by_split": {
+      "train": 4262,
+      "validation": 603,
+      "test": 731
+    },
+    "discarded_total": 248,
+    "discarded_by_reason": {
+      "objetivo ausente": 11,
+      "retardo ausente: tmin": 51,
+      "retardo ausente: tmax": 49,
+      "retardo ausente: prec": 198,
+      "sin historial suficiente": 8
+    }
+  }
+}
