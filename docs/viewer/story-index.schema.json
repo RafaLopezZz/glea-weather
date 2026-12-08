@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "story-index.schema.json",
+  "title": "Story figures index",
+  "description": "Ordered list of the narrative figures published under analysis/reports/figures/story/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "figures"],
+  "properties": {
+    "version": { "const": 1 },
+    "figures": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/figure" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "figure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "order", "section", "title", "subtitle", "caption", "files", "sha256"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^F[1-9][0-9]*$" },
+        "order": { "type": "integer", "minimum": 1 },
+        "section": { "$ref": "#/$defs/text" },
+        "title": { "$ref": "#/$defs/text" },
+        "subtitle": { "$ref": "#/$defs/text" },
+        "caption": { "$ref": "#/$defs/text" },
+        "files": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["svg", "png"],
+          "properties": {
+            "svg": { "type": "string", "pattern": "^F[1-9][0-9]*\\.svg$" },
+            "png": { "type": "string", "pattern": "^F[1-9][0-9]*\\.png$" }
+          }
+        },
+        "sha256": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["svg", "png"],
+          "properties": {
+            "svg": { "$ref": "#/$defs/sha256" },
+            "png": { "$ref": "#/$defs/sha256" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -15,36 +15,76 @@ import joblib
 import numpy as np
 from sklearn.pipeline import Pipeline
 
-from . import config, evaluate, models, post_metrics
+from . import config, evaluate, models, post_metrics, textio
 
 
 _MANIFEST = "models_manifest.json"
+# Los modelos de k = 2 solo salen de _MANIFEST y los de k ≥ 3, solo de este manifiesto.
+_POSTHOC_MANIFEST = "models_manifest_posthoc.json"
+POSTHOC_LEADS = (3, 4, 5)
 _TOLERANCE = 1e-9
 _MODEL_KEYS = tuple(product(evaluate._TARGETS, evaluate._FAMILIES, models._FEATURES))
+_LEAD_KEYS = tuple(product(evaluate._TARGETS, evaluate._FAMILIES, POSTHOC_LEADS))
 
 
-def _verified_models(directory: Path, manifest: dict) -> dict[tuple[str, str, str], bytes]:
-    entries = manifest["models"]
-    if set(entries) != {"-".join(key) for key in _MODEL_KEYS}:
-        raise ValueError(f"{_MANIFEST} no contiene los ocho modelos esperados.")
+def lead_model_name(target: str, family: str, lead_days: int) -> str:
+    return f"{target}-{family}-M1-k{lead_days}"
 
+
+def _read_verified(directory: Path, entries: dict, names: dict, manifest_name: str) -> dict:
     verified = {}
-    for key in _MODEL_KEYS:
-        name = "-".join(key)
+    for name, key in names.items():
         path = directory / f"{name}.joblib"
         content = path.read_bytes()
         if sha256(content).hexdigest() != entries[name]["sha256"]:
-            raise ValueError(f"El SHA-256 de {path.name} no coincide con {_MANIFEST}.")
+            raise ValueError(f"El SHA-256 de {path.name} no coincide con {manifest_name}.")
         verified[key] = content
     return verified
 
 
+def _verified_models(directory: Path, manifest: dict) -> dict[tuple[str, str, str], bytes]:
+    entries = manifest["models"]
+    names = {"-".join(key): key for key in _MODEL_KEYS}
+    if set(entries) != set(names) or any("lead_days" in entry for entry in entries.values()):
+        raise ValueError(f"{_MANIFEST} no contiene los ocho modelos esperados.")
+    return _read_verified(directory, entries, names, _MANIFEST)
+
+
+def _verified_lead_models(directory: Path, manifest: dict) -> dict[tuple[str, str, int], bytes]:
+    entries = manifest["models"]
+    names = {lead_model_name(*key): key for key in _LEAD_KEYS}
+    if not manifest.get("header") or set(entries) != set(names) or any(
+        entries[name].get("lead_days") != key[2] for name, key in names.items()
+    ):
+        raise ValueError(f"{_POSTHOC_MANIFEST} no contiene los doce modelos por desfase esperados.")
+    return _read_verified(directory, entries, names, _POSTHOC_MANIFEST)
+
+
+def _manifest(name: str) -> dict:
+    return json.loads((config.ANALYSIS_ROOT / "models" / name).read_text(encoding="utf-8"))
+
+
+def verify_manifests() -> None:
+    """Verifica ambos manifiestos y que ningún modelo aparezca en los dos."""
+    directory = config.ANALYSIS_ROOT / "models"
+    original, posthoc = _manifest(_MANIFEST), _manifest(_POSTHOC_MANIFEST)
+    if set(original["models"]) & set(posthoc["models"]):
+        raise ValueError(f"Un modelo aparece a la vez en {_MANIFEST} y {_POSTHOC_MANIFEST}.")
+    _verified_models(directory, original)
+    _verified_lead_models(directory, posthoc)
+
+
 def load_final_models() -> dict[tuple[str, str, str], Pipeline]:
     """Carga los modelos locales verificados, por (objetivo, familia, configuración)."""
-    directory = config.ANALYSIS_ROOT / "models"
-    manifest = json.loads((directory / _MANIFEST).read_text(encoding="utf-8"))
-    verified = _verified_models(directory, manifest)
+    verified = _verified_models(config.ANALYSIS_ROOT / "models", _manifest(_MANIFEST))
     # Deserializa exactamente los bytes verificados, sin volver a abrir los ficheros.
+    return {key: joblib.load(BytesIO(content)) for key, content in verified.items()}
+
+
+def load_lead_models() -> dict[tuple[str, str, int], Pipeline]:
+    """Carga los modelos M1 de k ≥ 3 del análisis posterior, por (objetivo, familia, k)."""
+    verify_manifests()
+    verified = _verified_lead_models(config.ANALYSIS_ROOT / "models", _manifest(_POSTHOC_MANIFEST))
     return {key: joblib.load(BytesIO(content)) for key, content in verified.items()}
 
 
@@ -77,6 +117,8 @@ def main() -> None:
         if any(manifest.get(key) != value for key, value in provenance.items()):
             raise ValueError(f"{_MANIFEST} no corresponde al protocolo congelado.")
         _verified_models(output, manifest)
+        if (output / _POSTHOC_MANIFEST).exists():
+            verify_manifests()
         print("Se reutilizan los ocho modelos finales verificados.")
         return
 
@@ -119,9 +161,7 @@ def main() -> None:
             path = staged / f"{name}.joblib"
             joblib.dump(model, path)
             entries[name]["sha256"] = post_metrics._sha256(path)
-        (staged / _MANIFEST).write_text(
-            json.dumps(manifest, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-        )
+        textio.write_crlf(staged / _MANIFEST, json.dumps(manifest, indent=2, allow_nan=False) + "\n")
         if output.exists():
             raise FileExistsError("Ya existe el directorio models; no se sobrescribirá.")
         staged.rename(output)

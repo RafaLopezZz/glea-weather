@@ -1,0 +1,5 @@
+target,contrast,description,unit,first_k,last_k,n,estimate,ci_lower,ci_upper
+tmin,skill_change,skill(k=5) − skill(k=2),proporción,2,5,731,0.033635193826057064,-0.014579690297196354,0.08079029855389583
+tmin,persistence_gap_change,[MAE_M0(5) − MAE_M0(2)] − [MAE_Ridge(5) − MAE_Ridge(2)],°C,2,5,731,0.13757460545574163,0.01928603235596145,0.25961890527618703
+tmax,skill_change,skill(k=5) − skill(k=2),proporción,2,5,731,0.07211768203796198,0.027934438453750855,0.11646396786740043
+tmax,persistence_gap_change,[MAE_M0(5) − MAE_M0(2)] − [MAE_Ridge(5) − MAE_Ridge(2)],°C,2,5,731,0.3420150488408864,0.16664244825480037,0.5180779440896497

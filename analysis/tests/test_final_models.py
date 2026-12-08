@@ -6,7 +6,7 @@ from hashlib import sha256
 import numpy as np
 import pytest
 
-from glea import config, dataset, evaluate, final_models
+from glea import config, dataset, evaluate, final_models, textio
 
 
 @pytest.fixture(scope="module")
@@ -74,6 +74,8 @@ def test_reproduces_test_by_target_and_date_and_keeps_frozen_inputs(reports, tmp
         target: before[f"dataset_{target}.csv"] for target in ("tmin", "tmax")
     }
     assert len(manifest["models"]) == 8
+    for path in (output / "models_manifest.json", reports / "protocol_frozen.json", reports / "test_predictions.csv"):
+        assert textio.only_crlf(path.read_bytes()), path.name
     assert {path.name: sha256(path.read_bytes()).hexdigest() for path in reports.iterdir()} == before
 
     loaded = final_models.load_final_models()

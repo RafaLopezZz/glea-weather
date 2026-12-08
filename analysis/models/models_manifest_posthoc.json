@@ -1,0 +1,340 @@
+{
+  "header": "Análisis posterior al congelado; no modifica el protocolo ni los resultados del test principal",
+  "created_at_utc": "2026-12-08T19:31:59.818412+00:00",
+  "training_run_id": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+  "protocol_sha256": "b19d52ab593f0fc1b73973616fb7ff0e352a6e775e60a8e794eb6cca6fe3ed07",
+  "horizons_sha256": "0104b2bfac378d08e0b5ffbc18f0beb76a0c525c768f833cc04393fdfabf583e",
+  "versions": {
+    "python": "3.11.9",
+    "numpy": "2.2.6",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.7.1",
+    "joblib": "1.6.0"
+  },
+  "models": {
+    "tmin-ridge-M1-k3": {
+      "lead_days": 3,
+      "params": {
+        "alpha": 10
+      },
+      "input_columns": [
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "bede20aab292b3189a9e0aae6a1447559146ae0934d6e89dbf930a54d06670ec"
+    },
+    "tmin-ridge-M1-k4": {
+      "lead_days": 4,
+      "params": {
+        "alpha": 100
+      },
+      "input_columns": [
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "499704f32dc487272753e03ee8ca2d330ea4ce1a1ffda1dd49f2d6cedc352e59"
+    },
+    "tmin-ridge-M1-k5": {
+      "lead_days": 5,
+      "params": {
+        "alpha": 100
+      },
+      "input_columns": [
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmin_lag11",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "tmax_lag11",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "602acea785fa487b7f7b02b348a08f5a17f989625ca8153bcdd70f67815b2910"
+    },
+    "tmin-hgb-M1-k3": {
+      "lead_days": 3,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "64ddf99d25a932c0ab2f5e33f26e42c47a8cf0491572fbac1612f680875317e3"
+    },
+    "tmin-hgb-M1-k4": {
+      "lead_days": 4,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "99e474f409b4719ed033cb31569b222112856ab6eb282415f0eae370b6c8c383"
+    },
+    "tmin-hgb-M1-k5": {
+      "lead_days": 5,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmin_lag11",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "tmax_lag11",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 3.552713678800501e-15,
+      "sha256": "f384f3682767493e35b90a9b216de136c865966227dbaf999ec865800b2b06c7"
+    },
+    "tmax-ridge-M1-k3": {
+      "lead_days": 3,
+      "params": {
+        "alpha": 100
+      },
+      "input_columns": [
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "90e057331e71af711ef21f8cfe1fb0920c88902269734d33289172212ef15a95"
+    },
+    "tmax-ridge-M1-k4": {
+      "lead_days": 4,
+      "params": {
+        "alpha": 1000
+      },
+      "input_columns": [
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "c715c6e7f20ac8b3eaf1324580ed76511fa57851bc99d3d87f1b9637a580cfae"
+    },
+    "tmax-ridge-M1-k5": {
+      "lead_days": 5,
+      "params": {
+        "alpha": 1000
+      },
+      "input_columns": [
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmin_lag11",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "tmax_lag11",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "f7a769adb40081ffffc2235a368234bc07e110aafed05391413a70c0596e5fcc"
+    },
+    "tmax-hgb-M1-k3": {
+      "lead_days": 3,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag3",
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmax_lag3",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "332454ba21d2ad71a09743c1a484b97af54e4f811569f99b3bcba8ff024e7b5d"
+    },
+    "tmax-hgb-M1-k4": {
+      "lead_days": 4,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag4",
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmax_lag4",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "2a75cd7f933e76c0380590b6b37c839cc1431bd236712bdec7f51b3978607c92"
+    },
+    "tmax-hgb-M1-k5": {
+      "lead_days": 5,
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 200
+      },
+      "input_columns": [
+        "tmin_lag5",
+        "tmin_lag6",
+        "tmin_lag7",
+        "tmin_lag8",
+        "tmin_lag9",
+        "tmin_lag10",
+        "tmin_lag11",
+        "tmax_lag5",
+        "tmax_lag6",
+        "tmax_lag7",
+        "tmax_lag8",
+        "tmax_lag9",
+        "tmax_lag10",
+        "tmax_lag11",
+        "doy_sin",
+        "doy_cos"
+      ],
+      "max_abs_diff": 7.105427357601002e-15,
+      "sha256": "549e2404b126681ee26241dcf5a38279f61a07a1c510552652af31cacaafb00e"
+    }
+  }
+}

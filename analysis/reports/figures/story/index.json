@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "figures": [
+    {
+      "id": "F1",
+      "order": 1,
+      "section": "Datos",
+      "title": "Temperaturas casi completas; la lluvia tiene huecos en 2011, 2021 y 2022",
+      "subtitle": "Días sin dato numérico por año y variable · 2010–2025 · 5.844 días por variable",
+      "caption": "Se cuentan los días ausentes y los valores no numéricos (por ejemplo, «Acum» en la precipitación). Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F1.svg",
+        "png": "F1.png"
+      },
+      "sha256": {
+        "svg": "c02bae4ee86ecb0c74f0b6ffb95226291efec90bc60df487267b205b355c8f81",
+        "png": "611e012753cb5ce697df38ebb17d466278b933a2cb258c03a20dc490259d2523"
+      }
+    },
+    {
+      "id": "F2",
+      "order": 2,
+      "section": "Resultado principal",
+      "title": "Los modelos reducen el error un 15–18 % frente a la persistencia",
+      "subtitle": "MAE en test 2024–2025 · N = 731 días por variable · IC del 95 % por bootstrap (2.000 remuestreos)",
+      "caption": "El porcentaje es la reducción del MAE frente a M0, la persistencia del último dato disponible (D − 2). Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F2.svg",
+        "png": "F2.png"
+      },
+      "sha256": {
+        "svg": "a8b1b2eda721381859b7b007df1819d18d74a42921cc8f17da02c630e6c4a99f",
+        "png": "8539dbd2c17932d22399eb5fb26f02c6c08a58a13c82e0312b959e43760829dd"
+      }
+    },
+    {
+      "id": "F3",
+      "order": 3,
+      "section": "Precipitación",
+      "title": "Añadir la lluvia no reduce el error de forma demostrable",
+      "subtitle": "ΔMAE = MAE(M2, con precipitación) − MAE(M1) · test 2024–2025 · N = 731 · IC del 95 % por bootstrap pareado",
+      "caption": "Todos los intervalos contienen el 0: ninguna diferencia es demostrable. Valores negativos indicarían que la lluvia ayuda. Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F3.svg",
+        "png": "F3.png"
+      },
+      "sha256": {
+        "svg": "562b4162d647a088b5140632983dcfc0cadbf452fd2873a54cd2d21a15a60142",
+        "png": "45083679bd440ba0a994a5b211293de50bd9cdddc7a68eeb08def09d8a01bb4a"
+      }
+    },
+    {
+      "id": "F4",
+      "order": 4,
+      "section": "Estacionalidad",
+      "title": "El modelo supera a la persistencia todos los meses; en agosto, por muy poco",
+      "subtitle": "MAE mensual en test 2024–2025 · entre 57 y 62 días por mes y variable",
+      "caption": "M0 es la persistencia (D − 2); Ridge-M1 es el modelo de referencia del proyecto. Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F4.svg",
+        "png": "F4.png"
+      },
+      "sha256": {
+        "svg": "ec768fde37622ba8fc84cece1eb4986b887a8979184226f82069eaa01f0bade9",
+        "png": "56b096f67ff49d7811340669d966ceb7f317df0899ad7954d9d6f85736dc9d1b"
+      }
+    },
+    {
+      "id": "F5",
+      "order": 5,
+      "section": "Extremos",
+      "title": "En los extremos, el modelo se queda corto",
+      "subtitle": "Observado frente a predicho por Ridge-M1 · test 2024–2025 · resaltados los días con Tmin < 5 °C y Tmax > 35 °C",
+      "caption": "Sesgo = media de (predicho − observado). Por encima de la diagonal, el modelo sobrestima; por debajo, subestima. Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F5.svg",
+        "png": "F5.png"
+      },
+      "sha256": {
+        "svg": "e8e392ad9a38c8df6fb33487726cc91487cbe90f2dcf889ccefe59f46b0e7557",
+        "png": "a9cd9e7970db93cb7644d3cc495a8e48c4bfaa60aa666017cc25cf34e43145b1"
+      }
+    },
+    {
+      "id": "F6",
+      "order": 6,
+      "section": "Desfase",
+      "title": "Con más días de desfase, el modelo pierde menos acierto que la persistencia",
+      "subtitle": "Test 2024–2025 · las mismas 731 fechas para k = 2…5 · IC del 95 % por bootstrap pareado",
+      "caption": "k = días entre el último dato disponible y la fecha estimada. Análisis posterior al congelado. HGB-M1 (marcadores huecos, sin IC) sigue la misma tendencia. Contrastes k = 5 frente a k = 2, bootstrap pareado (IC del 95 %): (i) skill(k = 5) − skill(k = 2): Tmin +0,034 [−0,015; 0,081]; Tmax +0,072 [0,028; 0,116]. (ii) [MAE_M0(5) − MAE_M0(2)] − [MAE_Ridge(5) − MAE_Ridge(2)]: Tmin +0,14 °C [0,02; 0,26]; Tmax +0,34 °C [0,17; 0,52]. Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F6.svg",
+        "png": "F6.png"
+      },
+      "sha256": {
+        "svg": "995ea6398b745085614336468c359f6e93084ab4059c4fb1cfa73bf6ec22d995",
+        "png": "4f5d2d12c6ecd28f9bdce2542b7d0a446ff690581e78036b36e3b9bb05cfa246"
+      }
+    },
+    {
+      "id": "F7",
+      "order": 7,
+      "section": "Ejemplo",
+      "title": "En verano, el modelo suaviza los picos y la persistencia los repite dos días tarde",
+      "subtitle": "Del 1 de junio al 29 de agosto de 2025 · 90 días del test",
+      "caption": "M0 repite el dato de dos días antes; Ridge-M1 combina la última semana disponible y la época del año. Fuente: elaboración propia con datos de AEMET OpenData (estación 7211B)",
+      "files": {
+        "svg": "F7.svg",
+        "png": "F7.png"
+      },
+      "sha256": {
+        "svg": "f3adc891fa2ebe00d3794a88508c71c177df3babb99ed3e7ada8dc416c2d9722",
+        "png": "0ddd29511a866953c6598749ff8d951be29e55e7958850f10c8958773e8083a4"
+      }
+    }
+  ]
+}

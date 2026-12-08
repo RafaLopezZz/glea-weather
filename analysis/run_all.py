@@ -8,7 +8,7 @@ from re import fullmatch
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 
-from glea import audit, config, dataset, export_viewer, plots, post_metrics
+from glea import audit, config, dataset, export_viewer, final_models, horizons, plots, post_metrics, story
 
 
 _DATASETS = {target: f"dataset_{target}.csv" for target in ("tmin", "tmax")}
@@ -85,6 +85,10 @@ def main() -> int:
             if protocol.exists():
                 step("post_metrics", post_metrics.main)
                 step("export_viewer", export_viewer.main)
+                step("posthoc_horizons", horizons.main)
+                step("manifiestos de modelos", final_models.verify_manifests)
+                # Las figuras narrativas son regenerables: sus hashes solo se registran en index.json.
+                step("figuras narrativas", story.main)
         except Exception as error:
             # Los mensajes de bibliotecas externas pueden incluir datos de conexión.
             log(f"error: {type(error).__name__}")

@@ -1,0 +1,127 @@
+{
+  "header": "Análisis posterior al congelado; no modifica el protocolo ni los resultados del test principal",
+  "training_run_id": "755bbf9d-e888-4825-b2f0-a8e39cb4b9b6",
+  "protocol_sha256": "b19d52ab593f0fc1b73973616fb7ff0e352a6e775e60a8e794eb6cca6fe3ed07",
+  "lead_days": [
+    2,
+    3,
+    4,
+    5
+  ],
+  "bootstrap": {
+    "B": 2000,
+    "seed": 42
+  },
+  "frozen_check": {
+    "lead_days": 2,
+    "tolerance": 1e-09
+  },
+  "dataset_sha256": {
+    "2": {
+      "tmin": "e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077",
+      "tmax": "9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e"
+    },
+    "3": {
+      "tmin": "95ecec55aeba22e69567c50fa8c301baf842c856344bbb0965abeb03846e5ef6",
+      "tmax": "43333e7ef6c9c757108b2b9db5271a02f7bac0e55541aaeb22294acf929d9ee1"
+    },
+    "4": {
+      "tmin": "b8ce7304ec82157991afaa2b22f6a2d45320d0d989277f68a23998b0673c56df",
+      "tmax": "32fa3e292f31d5b1204faa6bbb66a189850d31851f6ea96cdd3d40a6fd381a87"
+    },
+    "5": {
+      "tmin": "1e2ad14d18dabfc2aaf11aea4c9309602983db19801190af4f755fef2f6a07c1",
+      "tmax": "b6c98e4a696285e1f773ad42dd197bffb5aeb1071609267965dd355ad2912fa0"
+    }
+  },
+  "selected": {
+    "2": {
+      "tmin": {
+        "ridge": {
+          "alpha": 0.01
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      },
+      "tmax": {
+        "ridge": {
+          "alpha": 100
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      }
+    },
+    "3": {
+      "tmin": {
+        "ridge": {
+          "alpha": 10
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      },
+      "tmax": {
+        "ridge": {
+          "alpha": 100
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      }
+    },
+    "4": {
+      "tmin": {
+        "ridge": {
+          "alpha": 100
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      },
+      "tmax": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      }
+    },
+    "5": {
+      "tmin": {
+        "ridge": {
+          "alpha": 100
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      },
+      "tmax": {
+        "ridge": {
+          "alpha": 1000
+        },
+        "hgb": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 200
+        }
+      }
+    }
+  }
+}

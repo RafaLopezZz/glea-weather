@@ -69,9 +69,10 @@ def _validation_row(
 
 def _select(
     target: str, family: str, configuration: str,
-    train: pd.DataFrame, validation: pd.DataFrame,
+    train: pd.DataFrame, validation: pd.DataFrame, features: list[str] | None = None,
 ) -> tuple[Pipeline, list[dict]]:
-    features = _FEATURES[configuration]
+    if features is None:
+        features = _FEATURES[configuration]
     grid = {"ridge": config.RIDGE_GRID, "hgb": config.HGB_GRID}[family]
     rows = []
     best_index = 0

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import mean_absolute_error, root_mean_squared_error
 
-from . import config, dataset, models
+from . import config, dataset, models, textio
 
 
 _TARGETS = ("tmin", "tmax")
@@ -54,8 +54,7 @@ def freeze() -> None:
         },
         "dataset_sha256": {target: _sha256(_dataset_path(target)) for target in _TARGETS},
     }
-    with protocol_path.open("x", encoding="utf-8") as file:
-        file.write(json.dumps(protocol, indent=2) + "\n")
+    textio.write_crlf(protocol_path, json.dumps(protocol, indent=2) + "\n", mode="x")
 
 
 def _load_test(target: str) -> pd.DataFrame:
@@ -159,7 +158,7 @@ def evaluate() -> None:
     (config.REPORTS_DIR / "test_results.md").write_text(
         _render_markdown(metrics, comparisons), encoding="utf-8"
     )
-    pd.concat(predictions).to_csv(config.REPORTS_DIR / "test_predictions.csv", index=False)
+    textio.csv_crlf(pd.concat(predictions), config.REPORTS_DIR / "test_predictions.csv", index=False)
 
 
 def main() -> None:
