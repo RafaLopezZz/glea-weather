@@ -4,7 +4,7 @@ from hashlib import sha256
 import pytest
 
 import run_all
-from glea import audit, config, dataset, evaluate, models, plots
+from glea import audit, config, dataset, evaluate, models, plots, post_metrics
 
 
 @pytest.mark.parametrize("matches", [True, False])
@@ -33,7 +33,7 @@ def test_frozen_protocol(tmp_path, monkeypatch, matches):
     protected_before = snapshot([*protected, "protocol_frozen.json"])
     refresh_before = snapshot(refresh)
     temporary_paths = []
-    plot_calls = []
+    figure_steps = []
 
     def fake_audit(output_dir):
         temporary_paths.append(output_dir)
@@ -55,7 +55,8 @@ def test_frozen_protocol(tmp_path, monkeypatch, matches):
     monkeypatch.setattr(models, "main", forbidden)
     monkeypatch.setattr(evaluate, "freeze", forbidden)
     monkeypatch.setattr(evaluate, "evaluate", forbidden)
-    monkeypatch.setattr(plots, "main", lambda: plot_calls.append(True))
+    monkeypatch.setattr(plots, "main", lambda: figure_steps.append("plots"))
+    monkeypatch.setattr(post_metrics, "main", lambda: figure_steps.append("post_metrics"))
 
     assert run_all.main() == (0 if matches else 1)
     assert len(temporary_paths) == 2
@@ -67,30 +68,41 @@ def test_frozen_protocol(tmp_path, monkeypatch, matches):
         assert target in log and digest in log
     if matches:
         assert "reproducible: sí" in log
-        assert plot_calls == [True]
+        assert figure_steps == ["plots", "post_metrics"]
+        assert log.index("plots: correcto") < log.index("post_metrics: inicio")
+        assert "post_metrics: correcto" in log
         assert all((reports / name).read_bytes() == b"nuevo" for name in refresh)
         assert all(f"{step}: omitido" in log for step in ("selección", "freeze", "test"))
     else:
         assert "reproducible: no" in log
         assert sha256(b"distinto").hexdigest() in log
-        assert not plot_calls
+        assert not figure_steps
         assert snapshot(refresh) == refresh_before
     assert {path.name for path in reports.iterdir()} == {
         *protected_before, *refresh, "run_log.txt",
     }
 
 
-def test_unfrozen_protocol_orders_steps(tmp_path, monkeypatch):
+@pytest.mark.parametrize("creates_protocol", [False, True])
+def test_unfrozen_protocol_orders_steps(tmp_path, monkeypatch, creates_protocol):
     monkeypatch.setattr(config, "REPORTS_DIR", tmp_path)
     steps = [
         (audit, "run_audit"), (dataset, "main"), (models, "main"),
         (evaluate, "freeze"), (evaluate, "evaluate"), (plots, "main"),
     ]
     called = []
+
+    def fake_freeze():
+        called.append((evaluate, "freeze"))
+        if creates_protocol:
+            (tmp_path / "protocol_frozen.json").write_text("{}", encoding="utf-8")
+
     for module, name in steps:
         monkeypatch.setattr(module, name, lambda step=(module, name): called.append(step))
+    monkeypatch.setattr(evaluate, "freeze", fake_freeze)
+    monkeypatch.setattr(post_metrics, "main", lambda: called.append((post_metrics, "main")))
     assert run_all.main() == 0
-    assert called == steps
+    assert called == steps + ([(post_metrics, "main")] if creates_protocol else [])
 
 
 def test_missing_protocol_does_not_overwrite_existing_test(tmp_path, monkeypatch):

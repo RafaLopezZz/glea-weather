@@ -25,6 +25,9 @@ HGB_GRID = {
 }
 SEED = 42
 B = 2000
+EXTREME_TMIN_BELOW = 5.0
+EXTREME_TMAX_ABOVE = 35.0
+FIGURE_MODEL = "Ridge-M1"
 
 ANALYSIS_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ANALYSIS_ROOT.parent

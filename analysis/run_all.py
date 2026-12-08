@@ -8,7 +8,7 @@ from re import fullmatch
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 
-from glea import audit, config, dataset, plots
+from glea import audit, config, dataset, plots, post_metrics
 
 
 _DATASETS = {target: f"dataset_{target}.csv" for target in ("tmin", "tmax")}
@@ -82,6 +82,8 @@ def main() -> int:
                 step("freeze", evaluate.freeze)
                 step("test", evaluate.evaluate)
             step("plots", plots.main)
+            if protocol.exists():
+                step("post_metrics", post_metrics.main)
         except Exception as error:
             # Los mensajes de bibliotecas externas pueden incluir datos de conexión.
             log(f"error: {type(error).__name__}")

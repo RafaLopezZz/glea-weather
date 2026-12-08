@@ -19,8 +19,8 @@ La conexión a PostgreSQL toma de `weather/.env` el host y el puerto de `SPRING_
 .\.venv\Scripts\python run_all.py
 ```
 
-- **Primera ejecución:** auditoría → dataset → selección en validación → congelación del protocolo → evaluación del test → figuras. El test de 2024–2025 se evalúa una sola vez, después de congelar el protocolo. No interviene en la selección de modelos.
-- **Protocolo ya congelado:** se rehacen la auditoría y el dataset en una carpeta temporal y se comparan los SHA-256 de los dos CSV regenerados con los del protocolo. Si coinciden, solo se actualizan `audit.md`, `audit.json` y `dataset_summary.json`; se omiten selección, congelación y test, y se generan las figuras a partir de los resultados existentes. Si no coinciden, el script termina con error, sin copiar informes ni generar figuras. En ambos casos se elimina la carpeta temporal y el resultado queda en `reports/run_log.txt`.
+- **Primera ejecución:** auditoría → dataset → selección en validación → congelación del protocolo → evaluación del test → figuras → análisis posterior. El test de 2024–2025 se evalúa una sola vez, después de congelar el protocolo. No interviene en la selección de modelos.
+- **Protocolo ya congelado:** se rehacen la auditoría y el dataset en una carpeta temporal y se comparan los SHA-256 de los dos CSV regenerados con los del protocolo. Si coinciden, se actualizan `audit.md`, `audit.json` y `dataset_summary.json` y se omiten selección, congelación y test. `run_all.py` siempre regenera las figuras a partir de las entradas congeladas en cada ejecución correcta; las figuras no forman parte de la evidencia congelada y no se comprueban sus hashes. Si los hashes de los datasets regenerados no coinciden, el script termina con error, sin copiar informes ni generar figuras. En ambos casos se elimina la carpeta temporal y el resultado queda en `reports/run_log.txt`.
 
 En una ejecución inicial también puedes lanzar los módulos por separado, en este orden:
 
@@ -36,10 +36,20 @@ En una ejecución inicial también puedes lanzar los módulos por separado, en e
 
 Si falta el protocolo pero ya hay datasets, resultados de selección o salidas del test, `run_all.py` no los sobrescribe.
 
+## Análisis posterior al congelado
+
+Para calcular el sesgo, la habilidad frente a M0 y el MAE por estación y en extremos sobre las predicciones existentes, sin conectar a la base de datos ni volver a entrenar:
+
+```powershell
+.\.venv\Scripts\python -m glea.post_metrics
+```
+
+Los datasets y las predicciones congeladas no se sobrescriben. El módulo comprueba por SHA-256 ambos datasets congelados y también las predicciones si el protocolo registra su hash; si no lo registra, anota el hash calculado sin modificar el protocolo. Solo escribe las salidas `post_*` en `reports/` y `figures/`. Los extremos con menos de 20 fechas se marcan como muestra pequeña y no llevan intervalo de confianza. `run_all.py` ejecuta este paso después de las figuras cuando existe el protocolo congelado. Las métricas nuevas no intervienen en la selección ni en la conclusión principal.
+
 ## Salidas y pruebas
 
 - `reports/`: auditoría, datasets, resumen de descartes, selección, protocolo congelado, resultados y predicciones del test, y registro de ejecución en UTC.
-- `figures/`: residuos de Ridge en el tiempo, predicción frente a observación del modelo elegido por MAE de validación y correlaciones de retardos calculadas solo con entrenamiento.
+- `figures/`: residuos de Ridge en el tiempo, predicción frente a observación de Ridge-M1 (`FIGURE_MODEL`) para ambas temperaturas y correlaciones de retardos calculadas solo con entrenamiento. El pie de la figura identifica Ridge-M1 como el modelo recomendado e indica que Ridge-M2 es visualmente indistinguible.
 
 Las pruebas con pytest no necesitan conexión a la base de datos:
 

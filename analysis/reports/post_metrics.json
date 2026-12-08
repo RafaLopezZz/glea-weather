@@ -1,0 +1,649 @@
+{
+  "header": "Análisis posterior al congelado del protocolo (8-12-2026). No interviene en la selección de modelos ni en la conclusión principal.",
+  "metrics": [
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "all",
+      "n": 731,
+      "mae": 1.8383036935704513,
+      "bias": 0.005745554035567714,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "all",
+      "n": 731,
+      "mae": 1.506845924182228,
+      "bias": -0.36219224379605075,
+      "skill": 0.18030631747491532,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "all",
+      "n": 731,
+      "mae": 1.5044924359388132,
+      "bias": -0.35771523071828454,
+      "skill": 0.18158656744212487,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "all",
+      "n": 731,
+      "mae": 1.5236545203913983,
+      "bias": -0.3761734820946811,
+      "skill": 0.17116278136172625,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "all",
+      "n": 731,
+      "mae": 1.5378827037645193,
+      "bias": -0.37018583209671646,
+      "skill": 0.16342293760093485,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "extreme",
+      "n": 18,
+      "mae": 3.283333333333333,
+      "bias": 3.1277777777777778,
+      "skill": 0.0,
+      "note": "muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "extreme",
+      "n": 18,
+      "mae": 2.880006856235168,
+      "bias": 2.880006856235168,
+      "skill": 0.12284055140045647,
+      "note": "muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "extreme",
+      "n": 18,
+      "mae": 2.875870117316426,
+      "bias": 2.875870117316426,
+      "skill": 0.12410047188332207,
+      "note": "muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "extreme",
+      "n": 18,
+      "mae": 3.171480644367069,
+      "bias": 3.171480644367069,
+      "skill": 0.03406680882221247,
+      "note": "muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "extreme",
+      "n": 18,
+      "mae": 3.236405573011334,
+      "bias": 3.236405573011334,
+      "skill": 0.014292718879796773,
+      "note": "muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 2.243646408839779,
+      "bias": 0.04143646408839779,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 1.781132339377488,
+      "bias": -0.5440716684468455,
+      "skill": 0.20614392162687678,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 1.780329154529131,
+      "bias": -0.5422468856551088,
+      "skill": 0.20650190354648423,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 1.806906831786927,
+      "bias": -0.4593862544525347,
+      "skill": 0.19465615229393307,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 1.8246791825165458,
+      "bias": -0.4786526951056594,
+      "skill": 0.18673496174465698,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 1.8478260869565217,
+      "bias": -0.23695652173913045,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 1.5452662084610318,
+      "bias": -0.10084053896633528,
+      "skill": 0.16373828718579453,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 1.5407318901431126,
+      "bias": -0.08533313286972573,
+      "skill": 0.1661921535696096,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 1.5519362358214965,
+      "bias": -0.2790439409792662,
+      "skill": 0.16012862532013128,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 1.5838516892279566,
+      "bias": -0.27391400469439064,
+      "skill": 0.14285673288839995,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.3978260869565218,
+      "bias": -0.05760869565217392,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.2417727041567648,
+      "bias": -0.5820347738274861,
+      "skill": 0.11164005612424299,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.2388864472503867,
+      "bias": -0.5734038019319613,
+      "skill": 0.11370487443984778,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.206223874348503,
+      "bias": -0.46465076175823605,
+      "skill": 0.13707156734010673,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.1996515429013697,
+      "bias": -0.4094819046221222,
+      "skill": 0.1417733907704043,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "M0",
+      "subset": "SON",
+      "n": 182,
+      "mae": 1.870879120879121,
+      "bias": 0.2796703296703297,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M1",
+      "subset": "SON",
+      "n": 182,
+      "mae": 1.463210204550597,
+      "bias": -0.22327747621962032,
+      "skill": 0.21790232825783062,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "Ridge-M2",
+      "subset": "SON",
+      "n": 182,
+      "mae": 1.4620583495664616,
+      "bias": -0.23151401839549934,
+      "skill": 0.2185180040496446,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M1",
+      "subset": "SON",
+      "n": 182,
+      "mae": 1.5342849317659248,
+      "bias": -0.3021652640197952,
+      "skill": 0.17991231253627515,
+      "note": ""
+    },
+    {
+      "target": "tmin",
+      "model": "HGB-M2",
+      "subset": "SON",
+      "n": 182,
+      "mae": 1.5481358774976524,
+      "bias": -0.3199168029359178,
+      "skill": 0.1725088701774663,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "all",
+      "n": 731,
+      "mae": 2.824487004103967,
+      "bias": 0.008891928864569085,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "all",
+      "n": 731,
+      "mae": 2.3914188834329364,
+      "bias": -0.26004993826160056,
+      "skill": 0.15332629254154273,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "all",
+      "n": 731,
+      "mae": 2.3851783582951582,
+      "bias": -0.26195550487442965,
+      "skill": 0.15553572920338987,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "all",
+      "n": 731,
+      "mae": 2.382031965521755,
+      "bias": -0.291056466553101,
+      "skill": 0.156649698844189,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "all",
+      "n": 731,
+      "mae": 2.381404730295632,
+      "bias": -0.3103590809755857,
+      "skill": 0.15687176933883518,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "extreme",
+      "n": 71,
+      "mae": 2.090140845070423,
+      "bias": -1.1943661971830983,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "extreme",
+      "n": 71,
+      "mae": 2.4327494334765185,
+      "bias": -2.340125497222751,
+      "skill": -0.16391650793014012,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "extreme",
+      "n": 71,
+      "mae": 2.425168168511319,
+      "bias": -2.3340756827664024,
+      "skill": -0.16028935285918888,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "extreme",
+      "n": 71,
+      "mae": 2.0783721567550817,
+      "bias": -2.0524171852716386,
+      "skill": 0.00563057190289229,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "extreme",
+      "n": 71,
+      "mae": 2.0706304183043045,
+      "bias": -2.0443595285189655,
+      "skill": 0.00933450337192998,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 3.225414364640884,
+      "bias": 0.0983425414364641,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 2.8208246970237227,
+      "bias": -0.5700067939466094,
+      "skill": 0.12543804357435107,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 2.8247171364364436,
+      "bias": -0.572629600446342,
+      "skill": 0.12423124067318203,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 2.7384788451766178,
+      "bias": -0.4127506191260139,
+      "skill": 0.15096836077943165,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "DJF",
+      "n": 181,
+      "mae": 2.747165287419583,
+      "bias": -0.4621910763536226,
+      "skill": 0.14827523634302064,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 3.114130434782609,
+      "bias": -0.31739130434782614,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 2.6326015397048796,
+      "bias": -0.03150823434029635,
+      "skill": 0.1546270797457281,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 2.6226904325732145,
+      "bias": -0.03699681778736864,
+      "skill": 0.1578097040253552,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 2.7247792799273656,
+      "bias": -0.3420579378035304,
+      "skill": 0.125027246934319,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "MAM",
+      "n": 184,
+      "mae": 2.7367582599550855,
+      "bias": -0.3530762459770778,
+      "skill": 0.12118059366189227,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 2.2125000000000004,
+      "bias": 0.008152173913043497,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.9538670374672604,
+      "bias": -0.5918515354809629,
+      "skill": 0.11689625425208583,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.9398396681063974,
+      "bias": -0.5922286190465688,
+      "skill": 0.12323630820049847,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.8747693806739927,
+      "bias": -0.30010837602664964,
+      "skill": 0.15264660760497517,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "JJA",
+      "n": 184,
+      "mae": 1.8556177599825434,
+      "bias": -0.29335654716563475,
+      "skill": 0.16130270735252283,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "M0",
+      "subset": "SON",
+      "n": 182,
+      "mae": 2.7516483516483516,
+      "bias": 0.2505494505494505,
+      "skill": 0.0,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M1",
+      "subset": "SON",
+      "n": 182,
+      "mae": 2.1628995353214795,
+      "bias": 0.1525984751770218,
+      "skill": 0.21396222957566036,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "Ridge-M2",
+      "subset": "SON",
+      "n": 182,
+      "mae": 2.158165053262175,
+      "bias": 0.15348331865397982,
+      "skill": 0.21568282808762806,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M1",
+      "subset": "SON",
+      "n": 182,
+      "mae": 2.193866715762557,
+      "bias": -0.10931765518546825,
+      "skill": 0.20270818237063615,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "model": "HGB-M2",
+      "subset": "SON",
+      "n": 182,
+      "mae": 2.189960182168344,
+      "bias": -0.13336411777411167,
+      "skill": 0.20412788906821355,
+      "note": ""
+    }
+  ],
+  "extreme_deltas": [
+    {
+      "target": "tmin",
+      "family": "Ridge",
+      "n": 18,
+      "delta_mae": -0.004136738918742111,
+      "ci_lower": null,
+      "ci_upper": null,
+      "note": "Sin IC: muestra pequeña"
+    },
+    {
+      "target": "tmin",
+      "family": "HGB",
+      "n": 18,
+      "delta_mae": 0.06492492864426502,
+      "ci_lower": null,
+      "ci_upper": null,
+      "note": "Sin IC: muestra pequeña"
+    },
+    {
+      "target": "tmax",
+      "family": "Ridge",
+      "n": 71,
+      "delta_mae": -0.007581264965200113,
+      "ci_lower": -0.013494403366703656,
+      "ci_upper": -0.0022109709431443764,
+      "note": ""
+    },
+    {
+      "target": "tmax",
+      "family": "HGB",
+      "n": 71,
+      "delta_mae": -0.007741738450777016,
+      "ci_lower": -0.04068677870888528,
+      "ci_upper": 0.023974421404147798,
+      "note": ""
+    }
+  ],
+  "dataset_sha256": {
+    "tmin": "e20b8332173034afd78750525a7df33c5e32b39def136dfc023da50ad5477077",
+    "tmax": "9d86e70a239119d7ca61e390d3c008cf9b348bbc39cf7793a257283ed763900e"
+  },
+  "test_predictions_sha256": "cefa84e1fa5ba51bd9d3b7039305d4ae481a92763312f0c42507a5a15e2fe73c",
+  "test_predictions_hash_verified": false
+}
