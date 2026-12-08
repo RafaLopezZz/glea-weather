@@ -156,7 +156,7 @@ DECLARE
     stored_provider TEXT;
     stored_indicativo TEXT;
 BEGIN
-    -- Enumerate independently from the migration's Unicode escape string.
+    -- Enumera los caracteres sin usar la cadena de secuencias de escape Unicode de la migración.
     FOR whitespace_code IN
         SELECT code FROM UNNEST(ARRAY[
             9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 5760,
@@ -202,8 +202,8 @@ BEGIN
         RAISE NOTICE 'PASS: internal whitespace is preserved in both fields for code point %', whitespace_code;
     END LOOP;
 
-    -- These are NOT Character.isWhitespace: NEL, NBSP, Mongolian vowel
-    -- separator, figure space, zero-width space, narrow NBSP and BOM.
+    -- Character.isWhitespace NO reconoce estos caracteres: NEL, NBSP, separador vocálico
+    -- mongol, espacio de ancho de cifra, espacio de ancho cero, NBSP estrecho y BOM.
     FOR whitespace_code IN
         SELECT code FROM UNNEST(ARRAY[133, 160, 6158, 8199, 8203, 8239, 65279]) AS codes(code)
     LOOP

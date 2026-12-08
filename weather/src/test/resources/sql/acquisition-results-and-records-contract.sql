@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
--- Contract test for migrations 004 and 005. Everything is rolled back at the end.
+-- Prueba de contrato de las migraciones 004 y 005. Al final se revierten todos los cambios.
 BEGIN;
 
 DO $test$
@@ -186,7 +186,7 @@ BEGIN
     END;
 
     -- ---------- weather_records ----------
-    -- Same date at two positions: both are kept (duplicates are audited in Python).
+    -- La misma fecha en dos posiciones: se conservan ambas (Python audita los duplicados).
     INSERT INTO public.weather_records (raw_file_id, position, record_date, payload) VALUES
         (file_id, 0, DATE '2025-01-01', '{"fecha":"2025-01-01","indicativo":"7211B","prec":"Acum"}'),
         (file_id, 1, DATE '2025-01-01', '{"fecha":"2025-01-01","indicativo":"7211B","prec":"0,0"}'),

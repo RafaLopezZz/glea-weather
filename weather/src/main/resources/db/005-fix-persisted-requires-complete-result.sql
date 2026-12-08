@@ -1,7 +1,7 @@
--- 005: fixes a NULL gap in 004.
--- In SQL, "result = 'complete'" is NULL (not false) when result is NULL, and a
--- CHECK only rejects FALSE. So 004 accepted persistence_status = 'complete'
--- for a run with no result at all. IS NOT DISTINCT FROM treats NULL as a value.
+-- 005: corrige un caso no contemplado de NULL en 004.
+-- En SQL, "result = 'complete'" devuelve NULL (no FALSE) cuando result es NULL,
+-- y CHECK solo rechaza FALSE. Por eso 004 aceptaba persistence_status = 'complete'
+-- en una ejecución sin resultado. IS NOT DISTINCT FROM trata NULL como un valor.
 BEGIN;
 
 ALTER TABLE public.acquisition_runs

@@ -140,7 +140,7 @@ EXCEPTION WHEN not_null_violation THEN
     RAISE NOTICE 'PASS: null requested_at is rejected';
 END;
 
--- Create and remove only a fixture to obtain a definitely absent station id.
+-- Crea y borra solo un dato de prueba para obtener un identificador de estación que no exista.
 INSERT INTO public.stations (provider, indicativo, nombre)
 VALUES ('AEMET', 'RUN-CONTRACT-MISSING', NULL)
 RETURNING id INTO missing_station_id;

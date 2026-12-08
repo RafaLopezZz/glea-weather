@@ -1,6 +1,6 @@
-# Runs the full test suite, including the real PostgreSQL tests.
-# Reads the connection from weather/.env (never printed) and clears it afterwards.
-# Usage, from the weather folder:  .\scripts\test-all.ps1
+# Ejecuta todas las pruebas, incluidas las que usan una base de datos PostgreSQL real.
+# Lee los datos de conexión de weather/.env sin mostrarlos y los borra al terminar.
+# Uso desde el directorio weather:  .\scripts\test-all.ps1
 $ErrorActionPreference = 'Stop'
 $weather = Split-Path -Parent $PSScriptRoot
 $envFile = Join-Path $weather '.env'
