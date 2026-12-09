@@ -191,6 +191,8 @@ def _issue(run_id: str, records: DataFrame, directory: Path) -> int:
     days = [cutoff - timedelta(days=offset) for offset in range(6, -1, -1)] if cutoff is not None else []
     missing = _missing(observations, days)
     estimates = directory / "estimates.jsonl"
+    # Un único instante de emisión para los dos roles de la ejecución.
+    issued_at = _utc_now()
     issued = 0
     for role, offset in ROLES:
         target_day = today + timedelta(days=offset)
@@ -228,7 +230,7 @@ def _issue(run_id: str, records: DataFrame, directory: Path) -> int:
         _append(estimates, {
             "estimate_id": str(uuid4()),
             "contract_version": CONTRACT_VERSION,
-            "issued_at": _utc_now(),
+            "issued_at": issued_at,
             "acquisition_run_id": run_id,
             "training_run_id": config.RUN_ID,
             "data_cutoff": cutoff.isoformat(),

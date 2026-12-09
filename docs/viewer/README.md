@@ -24,12 +24,14 @@ These estimates fill the gap between the latest observation published by AEMET a
 
 | GET | Response | When no estimate has been issued |
 |---|---|---|
-| `/estimates/latest` | `200` with the most recent `Estimate` by `issuedAt` | `404` with a generic `Problem` |
-| `/estimates` | `200` with `Estimates`, ordered from most recent to oldest by `issuedAt` | `200` with an empty `estimates` array and `lastAttempt` |
+| `/estimates/latest` | `200` with the `Estimate` with the most recent `issuedAt`; on a tie, the one with `targetRole` `today` | `404` with a generic `Problem` |
+| `/estimates` | `200` with `Estimates`, ordered from most recent to oldest by `issuedAt`, with `today` first on a tie | `200` with an empty `estimates` array and `lastAttempt` |
 
 Both require `stationId=7211B`, `horizonDays=1`, and `variable=tmin` or `tmax`. Estimate context contains only these three fields, not `runId` or `split`. Missing or invalid parameters return `400`; server errors, including a mismatch between the export context and the request, return `500`. Both use `Problem`.
 
 Example: `/estimates/latest?stationId=7211B&horizonDays=1&variable=tmin`.
+
+Both roles of one issuance share the same `issuedAt`, so `latest` is today's estimate whenever the run issues both. Earlier registry lines keep their recorded timestamps.
 
 - `L` is the latest published day in the acquisition run with both Tmin and Tmax present. Inputs cover the seven days `L − 6` through `L`; the target is `D = L + leadDays`, with `leadDays` (k) between 2 and 5 and a direct model trained for each k.
 - `targetRole` is `today` (D = T) or `tomorrow` (D = T + 1), with T the issuance date in Europe/Madrid. It is `null` only for the retrospective emissions issued before 1.2.0, which all have `leadDays = 2`.

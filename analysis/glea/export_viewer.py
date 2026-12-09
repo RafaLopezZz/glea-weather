@@ -327,7 +327,11 @@ def _estimate_bodies(directory: Path, validators: dict) -> dict:
         dest = Path("estimates") / variable
         history = {"estimates": estimates, "lastAttempt": last_attempt}
         validators["history"].validate(history)
-        estimates.sort(key=lambda body: datetime.fromisoformat(body["issuedAt"]), reverse=True)
+        # La más reciente primero; en empate de issuedAt, hoy antes que el resto.
+        estimates.sort(
+            key=lambda body: (datetime.fromisoformat(body["issuedAt"]), body["targetRole"] == "today"),
+            reverse=True,
+        )
         bodies[dest / "history.json"] = history
         if estimates:
             validators["latest"].validate(estimates[0])

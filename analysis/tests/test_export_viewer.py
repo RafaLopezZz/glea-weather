@@ -544,6 +544,20 @@ def test_new_emissions_export_role_lead_and_posthoc_hashes(reports):
                 assert row["modelSha256"] == expected
 
 
+def test_latest_breaks_an_issued_at_tie_in_favour_of_today(reports):
+    issued_at = "2026-12-09T07:00:00+00:00"
+    # El registro escribe mañana antes que hoy para que el desempate no dependa de su orden.
+    _write_jsonl(reports, "estimates.jsonl",
+                 _estimate("tomorrow", issued_at, date(2026, 12, 5), "tomorrow", 4),
+                 _estimate("today", issued_at, date(2026, 12, 5), "today", 3))
+
+    export_viewer.main()
+    for variable in ("tmin", "tmax"):
+        history = _read(reports, "history.json", f"estimates/{variable}")
+        assert [e["targetRole"] for e in history["estimates"]] == ["today", "tomorrow"]
+        assert _read(reports, "latest.json", f"estimates/{variable}") == history["estimates"][0]
+
+
 @pytest.mark.parametrize(("change", "message"), [
     (lambda e: e.update(target_role=None), "rol no válido"),
     (lambda e: e.update(target_role="yesterday"), "rol no válido"),

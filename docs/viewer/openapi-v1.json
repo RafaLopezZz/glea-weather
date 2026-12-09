@@ -214,7 +214,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Most recent estimate by issuedAt",
+            "description": "The estimate with the most recent issuedAt; on a tie, the one with targetRole today.",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Estimate"}}}
           },
           "400": {
@@ -235,7 +235,7 @@
     "/estimates": {
       "get": {
         "operationId": "listEstimates",
-        "summary": "Read the estimate history, most recent first by issuedAt.",
+        "summary": "Read the estimate history, most recent first by issuedAt; on a tie, today first.",
         "parameters": [
           {"$ref": "#/components/parameters/stationId"},
           {"$ref": "#/components/parameters/horizonDays"},
@@ -1093,7 +1093,7 @@
         "properties": {
           "estimates": {
             "type": "array",
-            "description": "Estimates ordered by issuedAt from most recent to oldest.",
+            "description": "Estimates ordered by issuedAt from most recent to oldest; on a tie, the one with targetRole today comes first.",
             "items": {"$ref": "#/components/schemas/Estimate"}
           },
           "lastAttempt": {

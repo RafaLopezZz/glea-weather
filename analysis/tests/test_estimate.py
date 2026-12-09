@@ -153,6 +153,17 @@ def test_each_lead_uses_its_model_error_hashes_and_manifest(setup, lead_days):
             assert rows[family]["model_sha256"] == entries[name]["sha256"]
 
 
+def test_both_roles_of_a_run_share_one_issued_at(setup, monkeypatch):
+    clock = iter(f"2026-12-08T20:48:{second:02d}+00:00" for second in range(60))
+    monkeypatch.setattr(estimate, "_utc_now", lambda: next(clock))
+    setup["runs"][RUN] = _records(_window(date(2026, 12, 5)))
+
+    assert estimate.main(["--run", RUN]) == 0
+    lines = _read(setup["directory"] / "estimates.jsonl")
+    assert [line["target_role"] for line in lines] == ["today", "tomorrow"]
+    assert lines[0]["issued_at"] == lines[1]["issued_at"]
+
+
 def test_inputs_are_never_later_than_l_and_ignore_later_partial_days(setup):
     cutoff = date(2026, 12, 5)
     before, after = cutoff - timedelta(days=7), cutoff + timedelta(days=1)
