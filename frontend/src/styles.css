@@ -219,3 +219,27 @@ thead th, tbody th { font-weight: 600; }
   .delta-value { font-size: 28px; margin-top: 16px; }
   .evaluation-notes { grid-template-columns: 1fr; gap: 24px; padding-top: 24px; }
 }
+.chart-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 0 24px 12px; }
+.segmented { display: inline-flex; border: 1px solid #aaa2a5; border-radius: 4px; overflow: hidden; }
+.segmented button { border: 0; background: white; padding: 7px 12px; min-height: 36px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.segmented button + button { border-left: 1px solid #aaa2a5; }
+.segmented button[aria-pressed="true"] { background: var(--slate); color: white; }
+.month-tick { stroke: #aaa2a5; stroke-width: 1; }
+.selected-day { stroke: #aaa2a5; stroke-width: 1; stroke-dasharray: 3 3; }
+.hit-area { fill: transparent; cursor: crosshair; }
+.minimap { display: block; width: calc(100% - 48px); height: 48px; margin: 8px 24px 4px; border: 1px solid #e7e1e1; border-radius: 4px; background: var(--surface); touch-action: none; cursor: grab; }
+.minimap-line { fill: none; stroke: #7a7676; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.minimap-brush { fill: rgba(83, 68, 74, .14); stroke: var(--slate); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; padding: 0 24px 16px; }
+.table-tools label { font-size: 12px; font-weight: 600; color: #4d4547; display: flex; flex-direction: column; gap: 7px; width: 190px; }
+.table-tools .inline-warning { margin: 0; }
+.pager { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+.pager button { border: 1px solid #aaa2a5; background: white; border-radius: 4px; padding: 7px 12px; min-height: 36px; font-size: 12px; }
+@media (max-width: 600px) {
+  .chart-controls, .table-tools { padding-inline: 16px; }
+  .segmented { width: 100%; }
+  .segmented button { flex: 1; padding-inline: 6px; }
+  .minimap { width: calc(100% - 32px); margin-inline: 16px; }
+  .table-tools label { width: 100%; }
+  .pager { width: 100%; justify-content: space-between; }
+}

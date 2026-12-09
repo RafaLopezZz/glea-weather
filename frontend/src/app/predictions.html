@@ -1,32 +1,39 @@
-<section class="filters card" aria-label="Filtros de predicciones">
-  <span class="filter-title">Acota la vista <span>Solo afecta a predicciones</span></span>
-  <label>Desde<input type="date" [value]="from() || data().period.from" [min]="data().period.from" [max]="data().period.to" (change)="field($event, 'from')"></label>
-  <label>Hasta<input type="date" [value]="to() || data().period.to" [min]="data().period.from" [max]="data().period.to" (change)="field($event, 'to')"></label>
-  <label><span id="model-label">Modelo</span><select aria-labelledby="model-label" [value]="model()" (change)="chooseModel($event)"><option value="all">Todos los modelos</option><option value="M0">M0 · Referencia</option><option value="M1">M1 · Térmico</option><option value="M2">M2 · Con lluvia</option></select></label>
-</section>
-@if (invalidPeriod()) {<p class="inline-warning" role="alert">El inicio del periodo debe ser anterior o igual al final.</p>}
-@if (!points().length) {<div class="state-panel" role="status"><h2>Sin predicciones en este periodo</h2><p>Prueba con otras fechas.</p></div>}
+@if (!data().points.length) {<div class="state-panel" role="status"><h2>Sin predicciones en este periodo</h2><p>La partición no contiene fechas.</p></div>}
 @else {
   <div class="prediction-grid">
     <section class="card chart-card">
-      <div class="card-heading"><div><h2>Observado frente a predicho</h2><p>{{data().context.variable === 'tmax' ? 'Temperatura máxima' : 'Temperatura mínima'}} · {{points().length}} días</p></div><span class="unit">°C</span></div>
-      <div class="legend"><span><i class="observed"></i>Observado ●</span>@for (model of visibleModels(); track model) {<span><i [class]="model"></i>{{model}} ◆</span>}</div>
-      <svg class="chart" viewBox="0 0 800 282" role="img" aria-label="Temperatura observada y predicha por fecha objetivo. Valores exactos y selección de día disponibles en la tabla inferior.">
-        @for (tick of ticks(); track tick) {<line x1="56" x2="766" [attr.y1]="y(tick)" [attr.y2]="y(tick)" class="grid-line" /><text x="40" [attr.y]="y(tick) + 4" text-anchor="end">{{tick.toFixed(0)}}</text>}
-        @for (label of chartLabels(); track label.targetDate) {<text [attr.x]="x(points().indexOf(label))" y="267" text-anchor="middle">{{shortDate(label.targetDate)}}</text>}
+      <div class="card-heading"><div><h2>Observado frente a predicho</h2><p>{{data().context.variable === 'tmax' ? 'Temperatura máxima' : 'Temperatura mínima'}} · {{windowLabel()}} · {{points().length}} días</p></div><span class="unit">°C</span></div>
+      <div class="chart-controls">
+        <div class="segmented" role="group" aria-label="Ventana visible">
+          @for (size of windows; track size) {<button type="button" [attr.aria-pressed]="windowSize() === size" (click)="setWindow(size)">{{size === 'all' ? 'Todo' : size + ' días'}}</button>}
+        </div>
+        <div class="segmented" role="group" aria-label="Modelo comparado">
+          @for (option of ['M1', 'M2']; track option) {<button type="button" [attr.aria-pressed]="model() === option" (click)="chooseModel(option)">{{option === 'M1' ? 'M1 · Térmico' : 'M2 · Con lluvia'}}</button>}
+        </div>
+      </div>
+      <div class="legend"><span><i class="observed"></i>Observado</span><span><i class="M0"></i>M0 · Referencia</span><span><i [class]="model()"></i>{{model()}}</span></div>
+      <svg class="chart" viewBox="0 0 800 282" role="img" aria-label="Temperatura observada y predicha por fecha objetivo en la ventana visible. Valores exactos y selección de día disponibles en la tabla inferior.">
+        @for (tick of ticks(); track tick) {<line [attr.x1]="plot.left" [attr.x2]="plot.right" [attr.y1]="y(tick)" [attr.y2]="y(tick)" class="grid-line" /><text x="40" [attr.y]="y(tick) + 4" text-anchor="end">{{tick.toFixed(0)}}</text>}
+        @for (tick of monthTicks(); track tick.date) {<line class="month-tick" [attr.x1]="tick.x" [attr.x2]="tick.x" [attr.y1]="plot.bottom" [attr.y2]="plot.bottom + 6" />@if (tick.label) {<text [attr.x]="tick.x" y="257" text-anchor="middle">{{tick.label}}</text>}}
         <path [attr.d]="path('observed')" class="plot observed" />
-        @for (model of visibleModels(); track model) {
-          <path [attr.d]="path(model)" [attr.class]="'plot ' + model" />
-          @for (point of points(); track point.targetDate; let i = $index) {
+        @for (model of visibleModels(); track model) {<path [attr.d]="path(model)" [attr.class]="'plot ' + model" />}
+        @if (marked(); as point) {
+          <line class="selected-day" [attr.x1]="x(point.targetDate)" [attr.x2]="x(point.targetDate)" [attr.y1]="plot.top" [attr.y2]="plot.bottom" />
+          @for (model of visibleModels(); track model) {
             @let predicted = value(point, model);
-            @if (predicted !== null) {<rect [attr.x]="x(i) - 2.5" [attr.y]="y(predicted) - 2.5" width="5" height="5" [attr.transform]="'rotate(45 ' + x(i) + ' ' + y(predicted) + ')'" [attr.class]="'prediction-dot ' + model" />}
+            @if (predicted !== null) {<rect [attr.x]="x(point.targetDate) - 4" [attr.y]="y(predicted) - 4" width="8" height="8" [attr.transform]="'rotate(45 ' + x(point.targetDate) + ' ' + y(predicted) + ')'" [attr.class]="'prediction-dot ' + model" />}
           }
+          @if (point.observedC !== null) {<circle [attr.cx]="x(point.targetDate)" [attr.cy]="y(point.observedC)" r="5" class="observed-dot" />}
         }
-        @for (point of points(); track point.targetDate; let i = $index) {
-          @if (point.observedC !== null) {<circle [attr.cx]="x(i)" [attr.cy]="y(point.observedC)" r="3" class="observed-dot" />}
-        }
+        <rect class="hit-area" [attr.x]="plot.left - 8" [attr.y]="plot.top" [attr.width]="plot.right - plot.left + 16" [attr.height]="plot.bottom - plot.top" (click)="chartPointer($event)" />
       </svg>
-      <div class="chart-footnote"><span><span class="status-dot"></span> {{availableObservations()}} observaciones / {{points().length}} fechas</span><span>Fecha objetivo · Sin interpolar ausencias</span></div>
+      <svg class="minimap" viewBox="0 0 800 48" tabindex="0" role="slider" aria-label="Minimapa de la partición: desplaza la ventana visible con las flechas, Re Pág, Av Pág, Inicio y Fin" aria-orientation="horizontal"
+           [attr.aria-valuemin]="0" [attr.aria-valuemax]="data().points.length - 1" [attr.aria-valuenow]="points().length ? data().points.indexOf(points()[0]) : 0" [attr.aria-valuetext]="windowLabel()"
+           (keydown)="minimapKey($event)" (pointerdown)="minimapPointer($event)" (pointermove)="minimapPointer($event)">
+        <path class="minimap-line" [attr.d]="minimapPath()" />
+        <rect class="minimap-brush" [attr.x]="brush().x" [attr.y]="minimap.top - 4" [attr.width]="brush().width" [attr.height]="minimap.bottom - minimap.top + 8" />
+      </svg>
+      <div class="chart-footnote"><span><span class="status-dot"></span> {{availableObservations()}} observaciones / {{points().length}} fechas</span><span>Haz clic en el gráfico para seleccionar un día · Sin interpolar ausencias</span></div>
     </section>
     <aside class="card day-detail" aria-label="Detalle del día">
       <span class="eyebrow">DÍA SELECCIONADO</span>
@@ -34,15 +41,24 @@
         <h2>{{point.targetDate}}</h2><p>Fecha objetivo · Horizonte +1 día</p>
         <div class="observed-value"><span>Observado</span><strong>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</strong></div>
         @for (model of visibleModels(); track model) {<div class="day-model"><div><span class="model-badge" [class]="'model-badge ' + model">{{model}}</span><strong>{{temperature(value(point, model))}}</strong></div><span>Error absoluto: {{temperature(error(point, model))}}</span></div>}
-        <p class="detail-hint">Selecciona una fecha en la tabla para explorar otro día.</p>
+        <p class="detail-hint">Selecciona un día en el gráfico o en la tabla.</p>
       }
     </aside>
   </div>
-  <section class="card table-card"><div class="card-heading"><div><h2>El detalle, sin perder contexto</h2><p>Valores diarios · Errores absolutos en °C</p></div><span class="pill">{{points().length}} registros</span></div>
+  <section class="card table-card"><div class="card-heading"><div><h2>El detalle, sin perder contexto</h2><p>Valores diarios de toda la partición · Errores absolutos en °C</p></div><span class="pill">{{data().points.length}} registros</span></div>
+    <div class="table-tools">
+      <label>Ir a la fecha<input type="date" [min]="data().points[0].targetDate" [max]="data().points[data().points.length - 1].targetDate" (change)="field($event)"></label>
+      @if (jumpError()) {<p class="inline-warning" role="alert">La fecha está fuera de la partición.</p>}
+      <nav class="pager" aria-label="Páginas de la tabla">
+        <button type="button" (click)="goToPage(currentPage() - 1)" [disabled]="currentPage() === 0">Anterior</button>
+        <span aria-live="polite">Página {{currentPage() + 1}} de {{pageCount()}}</span>
+        <button type="button" (click)="goToPage(currentPage() + 1)" [disabled]="currentPage() === pageCount() - 1">Siguiente</button>
+      </nav>
+    </div>
     <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de predicciones, desplazable horizontalmente"><table>
       <caption class="sr-only">Predicciones {{data().context.variable}}. No disponible significa ausencia, nunca cero.</caption>
       <thead><tr><th scope="col">Fecha objetivo</th><th scope="col">Observado (°C)</th>@for (model of visibleModels(); track model) {<th scope="col">{{model}} (°C)</th><th scope="col">Error {{model}} (°C)</th>}<th scope="col">Estado</th></tr></thead>
-      <tbody>@for (point of points(); track point.targetDate) {<tr [class.selected-row]="detail()?.targetDate === point.targetDate"><th scope="row"><button class="date-button" (click)="selected.set(point.targetDate)" [attr.aria-pressed]="detail()?.targetDate === point.targetDate">{{point.targetDate}}</button></th><td>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</td>@for (model of visibleModels(); track model) {<td>{{temperature(value(point, model))}}</td><td class="muted">{{temperature(error(point, model))}}</td>}<td>{{status(point)}}</td></tr>}</tbody>
+      <tbody>@for (point of rows(); track point.targetDate) {<tr [class.selected-row]="detail()?.targetDate === point.targetDate"><th scope="row"><button class="date-button" (click)="select(point.targetDate)" [attr.aria-pressed]="detail()?.targetDate === point.targetDate">{{point.targetDate}}</button></th><td>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</td>@for (model of visibleModels(); track model) {<td>{{temperature(value(point, model))}}</td><td class="muted">{{temperature(error(point, model))}}</td>}<td>{{status(point)}}</td></tr>}</tbody>
     </table></div>
   </section>
 }

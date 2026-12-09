@@ -4,7 +4,7 @@ import fixture from '../../../docs/viewer/demo.json';
 
 let server: Server;
 let baseUrl: string;
-let scenario: 'ready' | 'error' | 'empty' | 'no-predictions' | 'slow' | 'reference-missing' = 'ready';
+let scenario: 'ready' | 'error' | 'empty' | 'no-predictions' | 'slow' | 'reference-missing' | 'long' = 'ready';
 let requests: { method: string | undefined; path: string; query: Record<string, string> }[] = [];
 
 test.beforeAll(async () => {
@@ -23,7 +23,7 @@ test.beforeAll(async () => {
       if (scenario === 'reference-missing' && prediction) {
         for (const point of prediction.points) point.predictions[0].predictedC = null;
       }
-      payload = scenario === 'no-predictions' ? { ...prediction, points: [] } : prediction;
+      payload = scenario === 'no-predictions' ? { ...prediction, points: [] } : scenario === 'long' ? longSeries(prediction) : prediction;
     } else if (url.pathname === '/api/v1/runs/demo-2025-01/evaluation') {
       const evaluation = structuredClone(fixture.evaluations.find(e => e.context.variable === variable && e.context.split === split));
       if (scenario === 'reference-missing' && evaluation) {
@@ -43,11 +43,29 @@ test.beforeAll(async () => {
   if (!address || typeof address === 'string') throw new Error('Mock server did not start');
   baseUrl = `http://127.0.0.1:${address.port}/api/v1`;
 });
+/** Two years of consecutive days, as in the real test partition. */
+function longSeries(prediction: typeof fixture.predictions[number] | undefined) {
+  const start = Date.parse('2024-01-01T00:00:00Z');
+  const points = Array.from({ length: 731 }, (_, i) => ({
+    targetDate: new Date(start + i * 86_400_000).toISOString().slice(0, 10),
+    observedC: 10 + 8 * Math.sin(i / 58),
+    predictions: [
+      { model: 'M0', predictedC: 10 + 8 * Math.sin((i - 1) / 58) }, { model: 'M1', predictedC: 10.5 + 8 * Math.sin(i / 58) },
+      { model: 'M2', predictedC: 9.5 + 8 * Math.sin(i / 58) },
+    ],
+  }));
+  return { ...prediction, period: { from: '2024-01-01', to: '2025-12-31' }, points };
+}
 test.afterAll(async () => { await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())); });
 test.beforeEach(() => { scenario = 'ready'; requests = []; });
 
 async function useHttp(page: Page) {
   await page.route('**/config.json', route => route.fulfill({ json: { mode: 'http', apiBaseUrl: baseUrl } }));
+  await page.goto('/');
+}
+// Mock mode is fixed here so that the suite does not depend on the working copy of public/config.json.
+async function useMock(page: Page) {
+  await page.route('**/config.json', route => route.fulfill({ json: { mode: 'mock', apiBaseUrl: '/api/v1' } }));
   await page.goto('/');
 }
 async function noOverflow(page: Page) {
@@ -57,7 +75,7 @@ async function noOverflow(page: Page) {
 test('demo: chart, filters, daily detail, missing observation, full evaluation and zero delta', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await useMock(page);
   await expect(page.getByRole('note')).toHaveText('Datos simulados · No es un pronóstico en directo');
   await expect(page.getByRole('img')).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(15);
@@ -66,13 +84,14 @@ test('demo: chart, filters, daily detail, missing observation, full evaluation a
   await page.screenshot({ path: testInfo.outputPath('predictions.png'), fullPage: true });
   await page.getByRole('button', { name: '2025-01-13' }).click();
   await expect(page.getByLabel('Detalle del día')).toContainText('Sin observación');
-  await page.getByLabel('Modelo', { exact: true }).selectOption('M1');
-  await expect(page.getByRole('columnheader', { name: 'M0 (°C)', exact: true })).toHaveCount(0);
-  await page.getByLabel('Desde', { exact: true }).fill('2025-01-03');
-  await page.getByLabel('Desde', { exact: true }).dispatchEvent('change');
-  await page.getByLabel('Hasta', { exact: true }).fill('2025-01-06');
-  await page.getByLabel('Hasta', { exact: true }).dispatchEvent('change');
-  await expect(page.getByRole('row')).toHaveCount(5);
+  await page.getByRole('button', { name: 'M2 · Con lluvia' }).click();
+  await expect(page.getByRole('columnheader', { name: 'M1 (°C)', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: 'M0 (°C)', exact: true })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'M2 (°C)', exact: true })).toBeVisible();
+  await page.getByLabel('Ir a la fecha', { exact: true }).fill('2025-01-03');
+  await page.getByLabel('Ir a la fecha', { exact: true }).dispatchEvent('change');
+  await expect(page.getByRole('button', { name: '2025-01-03' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Detalle del día')).toContainText('2025-01-03');
   await page.getByRole('button', { name: 'Evaluación', exact: true }).click();
   await expect(page.getByRole('heading', { name: '2025-01-01 → 2025-01-14' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Modelo no disponible', exact: true })).toBeVisible();
@@ -140,17 +159,68 @@ test('missing reference is not represented as a zero comparison', async ({ page 
   await expect(page.getByLabel('Efecto de la precipitación')).toContainText('N = 12');
 });
 
-test('period errors and keyboard day selection remain accessible', async ({ page }) => {
-  await page.goto('/');
+test('date jump errors and keyboard day selection remain accessible', async ({ page }) => {
+  await useMock(page);
   await expect(page.getByRole('table')).toBeVisible();
   const day = page.getByRole('button', { name: '2025-01-04' });
   await day.focus();
   await page.keyboard.press('Enter');
   await expect(day).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Desde', { exact: true }).fill('2025-01-10');
-  await page.getByLabel('Desde', { exact: true }).dispatchEvent('change');
-  await page.getByLabel('Hasta', { exact: true }).fill('2025-01-02');
-  await page.getByLabel('Hasta', { exact: true }).dispatchEvent('change');
-  await expect(page.getByRole('alert')).toContainText('inicio del periodo');
+  await page.getByLabel('Ir a la fecha', { exact: true }).fill('2024-12-01');
+  await page.getByLabel('Ir a la fecha', { exact: true }).dispatchEvent('change');
+  await expect(page.getByRole('alert')).toContainText('fuera de la partición');
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
   await noOverflow(page);
+});
+
+test('long partition: 90-day window, window buttons, minimap, month ticks, paged table and linked selection', async ({ page }, testInfo) => {
+  scenario = 'long';
+  await useHttp(page);
+  const detail = page.getByLabel('Detalle del día');
+  const heading = page.locator('.chart-card .card-heading p');
+  await expect(heading).toContainText('3 oct 2025 – 31 dic 2025 · 90 días');
+  await expect(page.locator('svg.chart text').filter({ hasText: /^(nov|dic) 25$/ })).toHaveCount(2);
+  await expect(page.locator('svg.chart .observed-dot')).toHaveCount(1);
+  // The last page of 731 days holds 11 rows, plus the header.
+  await expect(page.getByRole('row')).toHaveCount(12);
+  await expect(page.getByText('Página 25 de 25')).toBeVisible();
+  await noOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('long-90.png'), fullPage: true });
+
+  await page.getByRole('button', { name: '30 días' }).click();
+  await expect(heading).toContainText('· 30 días');
+  await page.getByRole('button', { name: 'Todo' }).click();
+  await expect(heading).toContainText('1 ene 2024 – 31 dic 2025 · 731 días');
+  await expect(page.locator('svg.chart text').filter({ hasText: 'ene 24' })).toHaveCount(1);
+  await page.screenshot({ path: testInfo.outputPath('long-all.png'), fullPage: true });
+
+  await page.getByRole('button', { name: '90 días' }).click();
+  const minimap = page.getByRole('slider', { name: /Minimapa/ });
+  await minimap.focus();
+  await page.keyboard.press('Home');
+  await expect(heading).toContainText('1 ene 2024 – 30 mar 2024');
+  await page.keyboard.press('ArrowRight');
+  await expect(heading).toContainText('8 ene 2024 – 6 abr 2024');
+  await minimap.click();
+  // The middle of the minimap is about 31 Dec 2024, so the window now spans the turn of the year.
+  await expect(heading).toContainText(/ (nov|dic) 2024 – \d+ (ene|feb) 2025 · 90 días/);
+
+  await page.getByLabel('Ir a la fecha', { exact: true }).fill('2024-03-15');
+  await page.getByLabel('Ir a la fecha', { exact: true }).dispatchEvent('change');
+  await expect(page.getByText('Página 3 de 25')).toBeVisible();
+  await expect(page.getByRole('button', { name: '2024-03-15' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText('2024-03-15');
+  await expect(page.locator('svg.chart .selected-day')).toHaveCount(1);
+
+  const hit = page.locator('svg.chart .hit-area');
+  await hit.click({ position: { x: 2, y: (await hit.boundingBox())!.height / 2 } });
+  const selected = page.locator('tbody .date-button[aria-pressed="true"]');
+  // The window is centred on 15 Mar, so its left edge is 31 Jan, on the second page of the table.
+  await expect(selected).toHaveText('2024-01-31');
+  await expect(page.getByText('Página 2 de 25')).toBeVisible();
+  await expect(detail).toContainText('2024-01-31');
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await expect(page.locator('tbody .date-button[aria-pressed="true"]')).toHaveCount(0);
+  await noOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('long-selected.png'), fullPage: true });
 });

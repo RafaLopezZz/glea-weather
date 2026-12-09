@@ -13,7 +13,7 @@ npm start
 
 Open `http://127.0.0.1:4200`. On Windows PowerShell with a restrictive execution policy, use `npm.cmd` instead of `npm`. Nothing is installed globally.
 
-Predictions includes an observed/predicted plot, period/model filters, keyboard-selectable daily details and a horizontally scrollable semantic table. Evaluation includes M0/M1/M2 MAE, RMSE and N, plus availability and paired ΔMAE over the complete partition. A zero delta is not a missing comparison.
+Predictions includes an observed/predicted plot with a 90-day default window (30 / 90 / 365 / all), a minimap to move the window (drag, click or arrow, Page Up/Down, Home and End keys), monthly X-axis ticks and lines without markers except on the selected day. An M1 / M2 selector shows one model at a time, with M0 always drawn as the grey dotted reference. The table covers the whole partition in pages of 30 rows, with a jump to a date; selecting a day in the chart opens its table page, and selecting a row outside the window moves the window to it. Evaluation includes M0/M1/M2 MAE, RMSE and N, plus availability and paired ΔMAE over the complete partition. A zero delta is not a missing comparison.
 
 ## Switch to the future HTTP API
 
