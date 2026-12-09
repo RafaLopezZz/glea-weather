@@ -2,10 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { expect, it, vi } from 'vitest';
 import { App } from './app';
 import { CONFIG, DATA, MockData } from './data/adapters';
-import { ViewerData } from './data/models';
+import { Estimates, ViewerData } from './data/models';
 
 const mock = new MockData();
-const header = 'Estimación para el 2026-12-06 con datos publicados por AEMET hasta el 2026-12-04 · AEMET publicará el dato real hacia el 2026-12-10 · No es un pronóstico de mañana';
+const sentences = [
+  'Hoy, 8-dic · con datos publicados por AEMET hasta el 4-dic (desfase de 4 días) · AEMET publicará el dato real hacia el 12-dic · No es un pronóstico oficial',
+  'Mañana, 9-dic · con datos publicados por AEMET hasta el 4-dic (desfase de 5 días) · AEMET publicará el dato real hacia el 13-dic · No es un pronóstico oficial',
+];
+const TOOLTIP = 'días entre el último dato publicado y el día estimado';
 
 function openEstimates(overrides: Partial<ViewerData> = {}) {
   TestBed.configureTestingModule({ providers: [
@@ -32,84 +36,146 @@ function openEstimates(overrides: Partial<ViewerData> = {}) {
   return { settled, root };
 }
 
-it('uses the literal dates, keeps the mock banner, and does not frame the estimate as tomorrow', async () => {
+/** Visible text of a heading, without its hidden tooltip. */
+function visible(element: Element) {
+  const copy = element.cloneNode(true) as Element;
+  copy.querySelectorAll('[role=tooltip]').forEach(tooltip => tooltip.remove());
+  return copy.textContent?.trim();
+}
+
+/** Mock history with a change applied to the emissions of one variable. */
+function history(change: (estimates: Estimates['estimates']) => void) {
+  return async (context: Parameters<ViewerData['listEstimates']>[0]) => {
+    const result = await mock.listEstimates(context);
+    change(result.estimates);
+    return result;
+  };
+}
+
+it('heads today and tomorrow with the validated text, d-mmm dates and k, replacing the old wording', async () => {
   const { settled, root } = openEstimates();
   await settled();
-  expect(root.querySelector('#content')?.textContent).toContain(header);
-  expect(root.textContent?.match(/mañana/gi)).toHaveLength(1);
+  expect([...root.querySelectorAll('.estimate-heading')].map(visible)).toEqual(sentences);
+  expect(root.textContent).not.toContain('No es un pronóstico de mañana');
   expect(root.querySelector('[role=note]')?.textContent).toContain('Datos simulados');
-  expect(root.querySelector('#run-label')).toBeNull();
 });
 
-it('highlights Ridge-M1, displays typical test error and warns for an extreme', async () => {
-  const { settled, root } = openEstimates({ latestEstimate: async context => {
-    const latest = await mock.latestEstimate(context);
-    if (context.variable === 'tmin') {
-      latest.predictions = latest.predictions.map(value => ({
-        ...value, extremeWarning: value.model === 'M1' && value.family === 'ridge',
-      }));
-    }
-    return latest;
-  } });
+it('explains «desfase» in a tooltip reachable with the keyboard', async () => {
+  const { settled, root } = openEstimates();
   await settled();
-  const primary = root.querySelector('.estimate-primary')?.textContent;
-  expect(primary).toContain('Ridge-M1');
-  expect(primary).toContain('7,00 °C');
-  expect(primary).toContain('± 1,50 °C');
-  expect(primary).toContain('error típico (MAE del test)');
-  expect(root.textContent).toContain('HGB-M1');
-  expect(root.textContent).toContain('En extremos el modelo tiende a quedarse corto');
+  const terms = root.querySelectorAll<HTMLElement>('.term');
+  expect(terms).toHaveLength(2);
+  for (const term of terms) {
+    expect(term.firstChild?.textContent).toBe('desfase');
+    expect(term.tabIndex).toBe(0);
+    const tooltip = root.querySelector(`#${term.getAttribute('aria-describedby')}`);
+    expect(tooltip?.getAttribute('role')).toBe('tooltip');
+    expect(tooltip?.textContent).toBe(TOOLTIP);
+  }
 });
 
-it('plots a distinct estimate at D, leaving D−1 and null observations out of the observed path', async () => {
-  const { settled, root } = openEstimates({ latestEstimate: async context => {
-    const latest = await mock.latestEstimate(context);
-    latest.inputs[3].observedC = null;
-    return latest;
-  } });
+it('shows one card per role and variable with Ridge-M1, the typical error of its k and the other models', async () => {
+  const { settled, root } = openEstimates();
   await settled();
-  const chart = root.querySelector('svg[role=img]');
-  const observed = chart?.querySelectorAll('circle.observed-dot');
-  const estimated = chart?.querySelector('rect.estimate-dot');
-  const path = chart?.querySelector('path.observed')?.getAttribute('d');
+  const cards = [...root.querySelectorAll('article.estimate-card')];
+  expect(cards.map(card => card.getAttribute('aria-label'))).toEqual(['Hoy · Tmin', 'Hoy · Tmax', 'Mañana · Tmin', 'Mañana · Tmax']);
+  const today = cards[0].textContent;
+  expect(today).toContain('Ridge-M1');
+  expect(today).toContain('7,00 °C');
+  expect(today).toContain('± 1,70 °C · error típico para k = 4 (MAE del test)');
+  expect(today).toContain('HGB-M1');
+  expect(today).toContain('M0');
+  const tomorrow = cards[2].textContent;
+  expect(tomorrow).toContain('7,50 °C');
+  expect(tomorrow).toContain('± 1,80 °C · error típico para k = 5 (MAE del test)');
+});
+
+it('shows only the most recent role when the other one has an older data cut-off', async () => {
+  const { settled, root } = openEstimates({ listEstimates: history(estimates => {
+    const tomorrow = estimates.find(estimate => estimate.targetRole === 'tomorrow')!;
+    tomorrow.dataCutoff = '2026-12-03';
+    tomorrow.issuedAt = '2026-12-07T11:00:00Z';
+  }) });
+  await settled();
+  expect([...root.querySelectorAll('.estimate-heading')].map(visible)).toEqual([sentences[0]]);
+  expect(root.querySelectorAll('article.estimate-card')).toHaveLength(2);
+  expect(root.querySelectorAll('rect.estimate-dot')).toHaveLength(2);
+});
+
+it('warns about extremes only on the card whose emission carries the warning', async () => {
+  const { settled, root } = openEstimates({ listEstimates: history(estimates => {
+    const today = estimates.find(estimate => estimate.targetRole === 'today')!;
+    today.predictions = today.predictions.map(value => ({ ...value, extremeWarning: value.family === 'ridge' }));
+  }) });
+  await settled();
+  const cards = [...root.querySelectorAll('article.estimate-card')];
+  const warned = cards.filter(card => card.textContent?.includes('En extremos el modelo tiende a quedarse corto'));
+  expect(warned.map(card => card.getAttribute('aria-label'))).toEqual(['Hoy · Tmin', 'Hoy · Tmax']);
+});
+
+it('plots L−6…L and both estimates at their D with error bars of ± the typical error', async () => {
+  const { settled, root } = openEstimates({ listEstimates: history(estimates => {
+    for (const estimate of estimates) if (estimate.targetRole) estimate.inputs[3].observedC = null;
+  }) });
+  await settled();
+  const chart = root.querySelector('svg[role=img]')!;
+  const observed = chart.querySelectorAll('circle.observed-dot');
   expect(observed).toHaveLength(6);
-  expect(estimated).not.toBeNull();
-  const last = Number(observed?.[5].getAttribute('cx'));
-  const previous = Number(observed?.[4].getAttribute('cx'));
-  expect(Number(estimated?.getAttribute('x')) + Number(estimated?.getAttribute('width')) / 2 - last)
-    .toBeCloseTo(2 * (last - previous));
-  expect(path?.match(/M/g)).toHaveLength(2);
-  expect(path?.match(/[ML]/g)).toHaveLength(6);
+  expect(chart.querySelector('path.observed')?.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+  const points = [...chart.querySelectorAll('g.estimate-point')];
+  expect(points).toHaveLength(2);
+  const cx = (element: Element | null) => Number(element?.getAttribute('cx'));
+  const step = cx(observed[5]) - cx(observed[4]);
+  const centre = (point: Element) => Number(point.querySelector('rect')?.getAttribute('x')) + 5;
+  expect(centre(points[0]) - cx(observed[5])).toBeCloseTo(4 * step);
+  expect(centre(points[1]) - cx(observed[5])).toBeCloseTo(5 * step);
+  // Each bar spans ± typical error: 1,70 °C today and 1,80 °C tomorrow on the same scale.
+  const bar = (point: Element) => {
+    const line = point.querySelector('line.error-bar')!;
+    return Math.abs(Number(line.getAttribute('y2')) - Number(line.getAttribute('y1')));
+  };
+  expect(bar(points[1]) / bar(points[0])).toBeCloseTo(1.8 / 1.7);
+  expect([...chart.querySelectorAll('text.estimate-label')].map(label => label.textContent)).toEqual(['8-dic', '9-dic']);
+  expect(chart.querySelector('desc')?.textContent).toContain('2026-12-09, estimado: 7,50 °C ± 1,80 °C.');
 });
 
-it('shows cutoffs and history in reverse issuance order, with pending and verified values', async () => {
-  const { settled, root } = openEstimates({ listEstimates: async context => {
-    const history = await mock.listEstimates(context);
-    history.estimates.reverse();
-    return history;
-  } });
+it('lists every emission in the history with role, L, k and verification, the first one included', async () => {
+  const { settled, root } = openEstimates();
   await settled();
-  const rows = root.querySelectorAll('tbody tr');
-  expect(rows[0].textContent).toContain('2026-12-06');
-  expect(rows[0].textContent).toContain('2026-12-04');
-  expect(rows[0].textContent).toContain('± 1,50 °C');
+  const rows = [...root.querySelectorAll('table')[0].querySelectorAll('tbody tr')];
+  expect(rows.map(row => [...row.children].slice(0, 4).map(cell => cell.textContent?.trim()))).toEqual([
+    ['8 dic 2026', 'Hoy', '4 dic 2026', '4'],
+    ['9 dic 2026', 'Mañana', '4 dic 2026', '5'],
+    ['6 dic 2026', '—', '4 dic 2026', '2'],
+    ['1 dic 2026', '—', '29 nov 2026', '2'],
+  ]);
+  expect(rows[0].textContent).toContain('± 1,70 °C');
   expect(rows[0].textContent).toContain('Pendiente de publicación');
-  const verified = rows[1].textContent;
-  expect(verified).toContain('2026-12-01');
-  expect(verified).toContain('9,00 °C');
+  const verified = rows[3].textContent;
+  expect(verified).toContain('Valor real: 9,00 °C');
   expect(verified).toContain('Ridge-M1: 0,00 °C');
   expect(verified).toContain('HGB-M1: 1,00 °C');
   expect(verified).toContain('M0: 1,00 °C');
 });
 
+it('keeps an emission without a role out of the cards, even when it is the only one', async () => {
+  const { settled, root } = openEstimates({ listEstimates: history(estimates => {
+    estimates.splice(0, estimates.length, ...estimates.filter(estimate => estimate.targetRole === null));
+  }) });
+  await settled();
+  expect(root.querySelector('.estimate-empty')?.textContent).toBe('Sin emisión de hoy ni de mañana.');
+  expect(root.querySelectorAll('article.estimate-card')).toHaveLength(0);
+  expect(root.querySelector('svg[role=img]')).toBeNull();
+  expect(root.querySelectorAll('table')[0].querySelectorAll('tbody tr')).toHaveLength(2);
+});
+
 it.each([
   ['2026-12-09T10:00:00Z', false, true],
-  ['2026-12-08T11:00:00+01:00', false, false],
+  ['2026-12-08T12:00:00+01:00', false, false],
   ['2026-12-08T09:00:00Z', false, false],
   ['2026-12-08T09:00:00Z', true, true],
-] as const)('compares lastAttempt %s with the most recent emission (empty: %s)', async (attemptedAt, empty, visible) => {
+] as const)('compares lastAttempt %s with the most recent emission (empty: %s)', async (attemptedAt, empty, visibleAttempt) => {
   const { settled, root } = openEstimates({
-    latestEstimate: context => empty ? Promise.resolve(null) : mock.latestEstimate(context),
     listEstimates: async context => ({
       estimates: empty ? [] : (await mock.listEstimates(context)).estimates,
       lastAttempt: { attemptedAt, message: 'Motivo del intento', reason: {
@@ -119,7 +185,7 @@ it.each([
   });
   await settled();
   const attempt = root.querySelector('.estimate-attempt');
-  if (visible) {
+  if (visibleAttempt) {
     expect(attempt?.textContent).toContain('Motivo del intento');
     expect(attempt?.textContent).toContain('2026-12-05');
     expect(attempt?.textContent).toContain('Tmax');
@@ -127,40 +193,27 @@ it.each([
   } else {
     expect(attempt).toBeNull();
   }
-  if (empty) expect(root.textContent).toContain('Sin emisión');
+  if (empty) expect(root.textContent).toContain('Sin emisiones en el historial');
 });
 
-it('shows no latest issuance for a 404 or empty history without inventing a latest estimate', async () => {
-  const { settled, root } = openEstimates({
-    latestEstimate: context => context.variable === 'tmin' ? Promise.resolve(null) : mock.latestEstimate(context),
-    listEstimates: context => context.variable === 'tmax' ?
-      Promise.resolve({ estimates: [], lastAttempt: null }) : mock.listEstimates(context),
-  });
-  await settled();
-  expect([...root.querySelectorAll('article p')].map(element => element.textContent)).toEqual(['Sin emisión', 'Sin emisión']);
-  expect(root.querySelector('#history-tmin')).not.toBeNull();
-  expect(root.querySelector('svg[role=img]')).toBeNull();
-});
-
-it('shows loading and a visible failure, and fetches both variables again only after a manual retry', async () => {
+it('reads only the history, shows a visible failure and loads both variables again only after a retry', async () => {
   let failing = true;
-  const latestEstimate = vi.fn<ViewerData['latestEstimate']>(async context => {
-    if (failing) throw new Error('Invalid Estimate response');
-    return mock.latestEstimate(context);
+  const latestEstimate = vi.fn<ViewerData['latestEstimate']>();
+  const listEstimates = vi.fn<ViewerData['listEstimates']>(async context => {
+    if (failing) throw new Error('Invalid Estimates response');
+    return mock.listEstimates(context);
   });
-  const listEstimates = vi.fn(mock.listEstimates.bind(mock));
   const { settled, root } = openEstimates({ latestEstimate, listEstimates });
   expect(root.querySelector('[role=status]')?.textContent).toContain('Cargando');
   await settled();
   expect(root.querySelector('[role=alert]')?.textContent).toContain('No se pudieron cargar');
   expect(root.querySelector('svg[role=img]')).toBeNull();
-  expect(latestEstimate).toHaveBeenCalledTimes(2);
   expect(listEstimates).toHaveBeenCalledTimes(2);
   failing = false;
   root.querySelector<HTMLButtonElement>('[role=alert] button')?.click();
   await settled();
   expect(root.querySelector('[role=alert]')).toBeNull();
-  expect(root.textContent).toContain(header);
-  expect(latestEstimate).toHaveBeenCalledTimes(4);
+  expect([...root.querySelectorAll('.estimate-heading')].map(visible)).toEqual(sentences);
   expect(listEstimates).toHaveBeenCalledTimes(4);
+  expect(latestEstimate).not.toHaveBeenCalled();
 });

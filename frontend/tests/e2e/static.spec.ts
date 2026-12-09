@@ -1,12 +1,11 @@
 import { expect, Page, test } from '@playwright/test';
-import { loaded } from './helpers';
+import { expectRealEstimates, loaded } from './helpers';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, SNAPSHOT } from '../static-snapshot.mjs';
 
 const reports = join(__dirname, '../../../analysis/reports');
 const read = (path: string) => JSON.parse(readFileSync(join(reports, path), 'utf8'));
-const history = read('viewer/v1/estimates/tmin/history.json');
 const figures = read('figures/story/index.json');
 
 /** Opens the snapshot and records every request, so that each can be checked against the sub-path. */
@@ -50,18 +49,15 @@ test('static snapshot under a sub-path: real exported runs, predictions and eval
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('static snapshot: real estimate history for both variables', async ({ page }, testInfo) => {
+test('static snapshot: real estimates, today 8-dic (k = 3) and tomorrow 9-dic (k = 4) from L = 5-dic', async ({ page }, testInfo) => {
   const { requests } = await open(page);
   await page.getByRole('button', { name: 'Estimación', exact: true }).click();
   await expect(page.getByRole('note')).toHaveText('Instantánea diaria · Estimación retrospectiva');
-  const table = page.getByRole('table', { name: 'Historial Tmin' });
-  await expect(table.locator('tbody tr')).toHaveCount(history.estimates.length);
-  await expect(page.getByRole('table', { name: 'Historial Tmax' })).toBeVisible();
+  await expectRealEstimates(page);
   for (const variable of ['tmin', 'tmax']) {
-    for (const file of ['latest', 'history']) {
-      expect(requests.map(url => url.pathname)).toContain(`${BASE}data/v1/estimates/${variable}/${file}.json`);
-    }
+    expect(requests.map(url => url.pathname)).toContain(`${BASE}data/v1/estimates/${variable}/history.json`);
   }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('static-estimates.png'), fullPage: true });
 });
 
@@ -85,7 +81,7 @@ test('static snapshot: nothing is served outside the sub-path', async ({ request
   expect((await request.get('/data/v1/runs.json')).status()).toBe(404);
 });
 
-test('static snapshot: Resultados shows F1–F7 from figures/index.json, and a failed figure only affects itself', async ({ page }, testInfo) => {
+test('static snapshot: Resultados shows F1–F7 from figures/index.json as SVG only, and a failed figure only affects itself', async ({ page }, testInfo) => {
   await page.route('**/data/figures/F3.svg', route => route.abort());
   const { requests } = await open(page);
   await page.getByRole('button', { name: 'Resultados', exact: true }).click();
@@ -93,12 +89,11 @@ test('static snapshot: Resultados shows F1–F7 from figures/index.json, and a f
   const cards = page.locator('.figure-card');
   await expect(cards.locator('h2')).toHaveText(ordered.map((figure: { title: string }) => figure.title));
   for (const [i, figure] of ordered.entries()) {
-    await expect(cards.nth(i).locator('.figure-subtitle')).toHaveText(figure.subtitle);
-    await expect(cards.nth(i).locator('figcaption')).toHaveText(figure.caption);
+    await expect(cards.nth(i)).not.toContainText(figure.caption);
     if (figure.id === 'F3') {
       await expect(cards.nth(i).getByRole('status')).toHaveText('No se pudo cargar la figura F3.');
     } else {
-      await loaded(cards.nth(i).getByRole('img', { name: figure.title, exact: true }));
+      await loaded(cards.nth(i).getByRole('img', { name: `${figure.title} · ${figure.subtitle}`, exact: true }));
     }
   }
   await expect(page.locator('.figure-note')).toHaveCount(0);

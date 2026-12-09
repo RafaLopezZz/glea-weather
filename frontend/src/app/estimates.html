@@ -11,9 +11,6 @@
       </div>
     }
     @case ('ready') {
-      @for (heading of headings(); track heading) {
-        <h2 class="estimate-heading">{{ heading }}</h2>
-      }
       @if (lastAttempt(); as attempt) {
         <div class="inline-warning estimate-attempt" role="status">
           <strong>Último intento sin emisión</strong>
@@ -22,70 +19,92 @@
           @if (attempt.reason.variable; as variable) { <p>Variable: {{ variableNames[variable] }}</p> }
         </div>
       }
-      <div class="estimate-grid">
-        @for (entry of series(); track entry.variable) {
-          @let name = variableNames[entry.variable];
-          <article class="card estimate-card" [attr.aria-labelledby]="'estimate-' + entry.variable">
-            <h2 [id]="'estimate-' + entry.variable">{{ name }}</h2>
-            @if (entry.latest; as latest) {
-              @let main = ridge(latest);
-              @if (main) {
-                <div class="estimate-primary">
-                  <strong>Ridge-M1</strong>
-                  <span class="estimate-value">{{ temperature(main.predictedC) }}</span>
-                  <p>± {{ temperature(main.typicalErrorC) }} · error típico (MAE del test)</p>
-                </div>
-              } @else {
-                <p>Ridge-M1: No disponible</p>
-              }
-              @for (model of latest.predictions; track $index) {
-                @if (model !== main) {
-                  <p class="estimate-comparison"><strong>{{ modelName(model) }}</strong> {{ temperature(model.predictedC) }} ± {{ temperature(model.typicalErrorC) }}</p>
+      @for (group of groups(); track group.role) {
+        @let sentence = group.sentence;
+        <section class="estimate-role" [attr.aria-labelledby]="'role-' + group.role">
+          <h2 class="estimate-heading" [id]="'role-' + group.role">{{ roleNames[group.role] }}, {{ dayMonth(sentence.targetDate) }} · con datos publicados por AEMET hasta el {{ dayMonth(sentence.dataCutoff) }} (<span class="term" tabindex="0" [attr.aria-describedby]="'lead-tip-' + group.role">desfase<span class="tooltip" role="tooltip" [id]="'lead-tip-' + group.role">días entre el último dato publicado y el día estimado</span></span> de {{ sentence.leadDays }} días) · AEMET publicará el dato real hacia el {{ dayMonth(sentence.expectedPublication) }} · No es un pronóstico oficial</h2>
+          <div class="estimate-grid">
+            @for (card of group.cards; track card.variable) {
+              @let estimate = card.estimate;
+              @let main = ridge(estimate);
+              <article class="card estimate-card" [attr.aria-label]="roleNames[group.role] + ' · ' + variableNames[card.variable]">
+                <h3>{{ variableNames[card.variable] }}</h3>
+                @if (main) {
+                  <div class="estimate-primary">
+                    <strong>Ridge-M1</strong>
+                    <span class="estimate-value">{{ temperature(main.predictedC) }}</span>
+                    <p>± {{ temperature(main.typicalErrorC) }} · error típico para k = {{ estimate.leadDays }} (MAE del test)</p>
+                  </div>
+                } @else {
+                  <p>Ridge-M1: No disponible</p>
                 }
-              }
-              @if (hasExtremeWarning(latest)) {
-                <p class="inline-warning">En extremos el modelo tiende a quedarse corto</p>
-              }
-              @if (main) {
-                @let plot = chart(latest, main.predictedC);
-                <div class="legend estimate-legend">
-                  <span><i class="observed" aria-hidden="true"></i> observado</span>
-                  <span><i class="estimated" aria-hidden="true"></i> estimado</span>
-                </div>
-                <svg class="chart estimate-chart" viewBox="0 0 400 180" role="img"
-                     [attr.aria-labelledby]="'chart-title-' + entry.variable" [attr.aria-describedby]="'chart-data-' + entry.variable">
-                  <title [id]="'chart-title-' + entry.variable">{{ name }}: observaciones y estimación Ridge-M1 en °C</title>
-                  <desc [id]="'chart-data-' + entry.variable">
-                    @for (point of plot.points; track $index) {
-                      {{ point.date }}: {{ temperature(point.observedC) }}.
-                    }
-                    {{ latest.targetDate }}, estimado: {{ temperature(main.predictedC) }}.
-                  </desc>
-                  @for (tick of plot.ticks; track tick.value) {
-                    <line class="grid-line" x1="32" x2="368" [attr.y1]="tick.y" [attr.y2]="tick.y" />
-                    <text x="27" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.value }}</text>
+                @for (model of estimate.predictions; track $index) {
+                  @if (model !== main) {
+                    <p class="estimate-comparison"><strong>{{ modelName(model) }}</strong> {{ temperature(model.predictedC) }} ± {{ temperature(model.typicalErrorC) }}</p>
                   }
-                  <path class="plot observed" [attr.d]="plot.path" />
-                  @for (point of plot.points; track $index) {
-                    <text [attr.x]="point.x" y="167" text-anchor="middle">{{ shortDate(point.date) }}</text>
-                    @if (point.y !== null) {
-                      <circle class="observed-dot" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
-                        <title>{{ point.date }} · observado: {{ temperature(point.observedC) }}</title>
-                      </circle>
-                    }
-                  }
-                  <rect class="estimate-dot" [attr.x]="plot.estimated.x - 5" [attr.y]="plot.estimated.y - 5" width="10" height="10">
-                    <title>{{ latest.targetDate }} · estimado: {{ temperature(main.predictedC) }}</title>
-                  </rect>
-                  <text [attr.x]="plot.estimated.x" y="167" text-anchor="middle">{{ shortDate(latest.targetDate) }}</text>
-                </svg>
-              }
-            } @else {
-              <p>Sin emisión</p>
+                }
+                @if (hasExtremeWarning(estimate)) {
+                  <p class="inline-warning">En extremos el modelo tiende a quedarse corto</p>
+                }
+              </article>
             }
-          </article>
-        }
-      </div>
+          </div>
+        </section>
+      } @empty {
+        <p class="estimate-empty" role="status">Sin emisión de hoy ni de mañana.</p>
+      }
+      @if (charts().length) {
+        <div class="estimate-grid estimate-charts">
+          @for (graph of charts(); track graph.variable) {
+            @let name = variableNames[graph.variable];
+            <section class="card estimate-chart-card" [attr.aria-labelledby]="'chart-heading-' + graph.variable">
+              <h3 [id]="'chart-heading-' + graph.variable">{{ name }} · ventana L−6…L y estimación</h3>
+              <div class="legend estimate-legend">
+                <span><i class="observed" aria-hidden="true"></i> observado</span>
+                <span><i class="estimated" aria-hidden="true"></i> estimado Ridge-M1 ± error típico</span>
+              </div>
+              <svg class="chart estimate-chart" viewBox="0 0 520 190" role="img"
+                   [attr.aria-labelledby]="'chart-title-' + graph.variable" [attr.aria-describedby]="'chart-data-' + graph.variable">
+                <title [id]="'chart-title-' + graph.variable">{{ name }}: observaciones de L−6 a L y estimaciones Ridge-M1 con su error típico, en °C</title>
+                <desc [id]="'chart-data-' + graph.variable">
+                  @for (point of graph.points; track point.date) {
+                    {{ point.date }}: {{ temperature(point.observedC) }}.
+                  }
+                  @for (point of graph.estimates; track point.estimate.estimateId) {
+                    {{ point.estimate.targetDate }}, estimado: {{ temperature(point.predictedC) }} ± {{ temperature(point.errorC) }}.
+                  }
+                </desc>
+                @for (tick of graph.ticks; track tick.value) {
+                  <line class="grid-line" [attr.x1]="plot.left" [attr.x2]="plot.right" [attr.y1]="tick.y" [attr.y2]="tick.y" />
+                  <text x="34" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.value }}</text>
+                }
+                <path class="plot observed" [attr.d]="graph.path" />
+                @for (point of graph.points; track point.date) {
+                  @if (point.y !== null) {
+                    <circle class="observed-dot" [attr.cx]="point.x" [attr.cy]="point.y" r="4">
+                      <title>{{ longDate(point.date) }} · observado: {{ temperature(point.observedC) }}</title>
+                    </circle>
+                  }
+                }
+                @for (label of graph.labels; track label.date) {
+                  <text [attr.x]="label.x" y="174" text-anchor="middle">{{ dayMonth(label.date) }}</text>
+                }
+                @for (point of graph.estimates; track point.estimate.estimateId) {
+                  <g class="estimate-point">
+                    <line class="error-bar" [attr.x1]="point.x" [attr.x2]="point.x" [attr.y1]="point.high" [attr.y2]="point.low" />
+                    <line class="error-bar" [attr.x1]="point.x - 5" [attr.x2]="point.x + 5" [attr.y1]="point.high" [attr.y2]="point.high" />
+                    <line class="error-bar" [attr.x1]="point.x - 5" [attr.x2]="point.x + 5" [attr.y1]="point.low" [attr.y2]="point.low" />
+                    <rect class="estimate-dot" [attr.x]="point.x - 5" [attr.y]="point.y - 5" width="10" height="10">
+                      <title>{{ roleName(point.estimate) }}, {{ longDate(point.estimate.targetDate) }} · estimado: {{ temperature(point.predictedC) }} ± {{ temperature(point.errorC) }}</title>
+                    </rect>
+                  </g>
+                  <text class="estimate-label" [attr.x]="point.x" y="174" text-anchor="middle">{{ dayMonth(point.estimate.targetDate) }}</text>
+                }
+              </svg>
+            </section>
+          }
+        </div>
+      }
       <h2 class="estimate-history-heading">Historial de emisiones</h2>
       @for (entry of series(); track entry.variable) {
         @if (entry.history.length) {
@@ -93,12 +112,14 @@
             <div class="card-heading"><h3 [id]="'history-' + entry.variable">Historial {{ variableNames[entry.variable] }}</h3></div>
             <div class="table-scroll" tabindex="0" role="region" [attr.aria-labelledby]="'history-' + entry.variable">
               <table [attr.aria-labelledby]="'history-' + entry.variable">
-                <thead><tr><th scope="col">Fecha estimada</th><th scope="col">Fecha de corte</th><th scope="col">Ridge-M1 ± error típico</th><th scope="col">Estado</th></tr></thead>
+                <thead><tr><th scope="col">Fecha estimada</th><th scope="col">Rol</th><th scope="col">Datos hasta (L)</th><th scope="col">k</th><th scope="col">Ridge-M1 ± error típico</th><th scope="col">Verificación</th></tr></thead>
                 <tbody>
                   @for (estimate of entry.history; track estimate.estimateId) {
                     <tr>
-                      <th scope="row">{{ estimate.targetDate }}</th>
-                      <td>{{ estimate.dataCutoff }}</td>
+                      <th scope="row">{{ longDate(estimate.targetDate) }}</th>
+                      <td>{{ roleName(estimate) }}</td>
+                      <td>{{ longDate(estimate.dataCutoff) }}</td>
+                      <td>{{ estimate.leadDays }}</td>
                       <td>
                         @if (ridge(estimate); as main) {
                           {{ temperature(main.predictedC) }} ± {{ temperature(main.typicalErrorC) }}

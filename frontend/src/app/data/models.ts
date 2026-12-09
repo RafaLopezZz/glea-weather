@@ -42,7 +42,9 @@ export type EstimatePrediction = EstimateModel & {
   predictedC: number;
   typicalErrorC: number;
   extremeWarning: boolean;
+  modelSha256: string | null;
 };
+export type TargetRole = 'today' | 'tomorrow';
 export interface Estimate {
   context: EstimateContext;
   estimateId: string;
@@ -52,6 +54,11 @@ export interface Estimate {
   dataCutoff: string;
   targetDate: string;
   expectedPublication: string;
+  /** k = D − L in calendar days. */
+  leadDays: number;
+  /** Null only for retrospective emissions issued before contract 1.2.0. */
+  targetRole: TargetRole | null;
+  referenceModel: 'Ridge-M1';
   inputs: { date: string; observedC: number | null }[];
   predictions: EstimatePrediction[];
   verification: { observedC: number; errors: (EstimateModel & { absErrorC: number })[] } | null;
@@ -60,7 +67,10 @@ export interface Estimates {
   estimates: Estimate[];
   lastAttempt: {
     attemptedAt: string;
-    reason: { code: 'missing_input' | 'no_published_data'; date: string | null; variable: Variable | null };
+    reason: {
+      code: 'missing_input' | 'no_published_data' | 'lead_not_supported' | 'already_observed';
+      date: string | null; variable: Variable | null;
+    };
     message: string;
   } | null;
 }

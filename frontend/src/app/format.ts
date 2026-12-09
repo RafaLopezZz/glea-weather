@@ -14,6 +14,8 @@ export const monthLabel = (date: string): string => `${month(date)} ${date.slice
 export const madridDate = (instant: string): string =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" })
     .format(new Date(instant));
+/** «8-dic» for an ISO date. */
+export const dayMonth = (date: string): string => `${Number(date.slice(8, 10))}-${month(date)}`;
 /** «2 oct 2025» for an ISO date. */
 export const longDate = (date: string): string =>
   `${Number(date.slice(8, 10))} ${month(date)} ${date.slice(0, 4)}`;

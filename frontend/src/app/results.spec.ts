@@ -39,19 +39,21 @@ describe('figure notes file', () => {
 });
 
 describe('results panel', () => {
-  it('shows the figures in index order with title, subtitle, SVG with the title as alt text, and caption', async () => {
+  it('shows only the SVG, in index order, with a hidden title heading and «title · subtitle» as alt text', async () => {
     notes(notesFile);
     const shuffled = index();
     shuffled.figures.reverse();
     const { root } = await render(figures({ figureIndex: async () => shuffled }));
     expect(text(root, '.figure-card h2')).toEqual(['Figura simulada 1', 'Figura simulada 2', 'Figura simulada 3']);
-    expect(text(root, '.figure-subtitle')).toEqual(Array(3).fill('Datos de demostración · No corresponden al experimento'));
+    expect([...root.querySelectorAll('.figure-card h2')].every(heading => heading.classList.contains('sr-only'))).toBe(true);
+    // The SVG already carries its title, subtitle and caption, so none is repeated as visible text.
+    expect(root.querySelectorAll('.figure-subtitle, figcaption')).toHaveLength(0);
+    expect(root.querySelector('.figure-card')?.textContent).not.toContain('Figura del modo de demostración');
     const images = [...root.querySelectorAll<HTMLImageElement>('.figure-card img')];
     expect(images.map(image => image.getAttribute('src'))).toEqual(
       ['F1.svg', 'F2.svg', 'F3.svg'].map(file => `https://data.example/figures/${file}`));
-    expect(images.map(image => image.alt)).toEqual(['Figura simulada 1', 'Figura simulada 2', 'Figura simulada 3']);
-    expect(text(root, '.figure-card figcaption')).toEqual(
-      Array(3).fill('Figura del modo de demostración. No representa resultados reales.'));
+    expect(images.map(image => image.alt)).toEqual([1, 2, 3].map(n =>
+      `Figura simulada ${n} · Datos de demostración · No corresponden al experimento`));
   });
 
   it('shows nothing for empty notes and only the notes that have text', async () => {
