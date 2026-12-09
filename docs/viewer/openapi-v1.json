@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Glea Weather Viewer API (proposed)",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Retrospective viewer. Proposed contract, not an implemented Spring Boot API. Temperatures and errors are in degrees Celsius. Period boundaries are inclusive target dates."
   },
   "servers": [
@@ -253,6 +253,123 @@
           "500": {
             "description": "Server error, including an export context mismatch",
             "content": {"application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}}
+          }
+        }
+      }
+    },
+    "/figures": {
+      "get": {
+        "operationId": "getFigureIndex",
+        "summary": "Read the ordered index of the narrative figures. Added in 1.3.0.",
+        "responses": {
+          "200": {
+            "description": "The figure index exported by the analysis pipeline, unchanged",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "story-index.schema.json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The figure index has not been exported",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error, including an invalid index",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/figures/{file}": {
+      "get": {
+        "operationId": "getFigure",
+        "summary": "Read one narrative figure as SVG or PNG. Only the ids listed in the index are served. Added in 1.3.0.",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "{id}.svg or {id}.png, where id is a figure id listed in the index.",
+            "schema": {
+              "type": "string",
+              "pattern": "^F[1-9][0-9]*\\.(svg|png)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The figure file named in the index, matching its recorded SHA-256.",
+            "headers": {
+              "X-Content-Type-Options": {
+                "schema": {
+                  "const": "nosniff"
+                }
+              },
+              "Content-Security-Policy": {
+                "description": "SVG only: default-src 'none'; style-src 'unsafe-inline'; sandbox. Blocks scripts.",
+                "schema": {
+                  "const": "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+                }
+              }
+            },
+            "content": {
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/png"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "File name with path separators, backslashes or dot segments",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown id, unsupported extension or missing file",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error, including a file that does not match its recorded hash",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

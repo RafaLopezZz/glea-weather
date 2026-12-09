@@ -1,6 +1,6 @@
 # Viewer API v1 — proposal, not an implemented service
 
-[`openapi-v1.json`](openapi-v1.json) defines contract version 1.2.0 in OpenAPI 3.1. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
+[`openapi-v1.json`](openapi-v1.json) defines contract version 1.3.0 in OpenAPI 3.1. [`demo.json`](demo.json) contains the simulated response bodies used by the viewer. Neither file represents real model output or a live forecast.
 
 ## Three experiment read operations
 
@@ -20,7 +20,7 @@ Dates and model filters are local view filters, not API query parameters. The AP
 
 ## Estimate read operations
 
-These estimates fill the gap for a day that has already passed but whose observation AEMET had not published at issuance. They are **not forecasts for tomorrow**.
+These estimates fill the gap between the latest observation published by AEMET and today or tomorrow. They are **not official forecasts**.
 
 | GET | Response | When no estimate has been issued |
 |---|---|---|
@@ -31,10 +31,25 @@ Both require `stationId=7211B`, `horizonDays=1`, and `variable=tmin` or `tmax`. 
 
 Example: `/estimates/latest?stationId=7211B&horizonDays=1&variable=tmin`.
 
-- `L` is the latest published day in the acquisition run with both Tmin and Tmax present. Inputs cover the seven days `L − 6` through `L`; the target is `D = L + 2`.
-- **`horizonDays = 1`** means the model predicts one day ahead of its origin `t = L + 1`, using only inputs dated at or before `L` to estimate `D = L + 2`.
+- `L` is the latest published day in the acquisition run with both Tmin and Tmax present. Inputs cover the seven days `L − 6` through `L`; the target is `D = L + leadDays`, with `leadDays` (k) between 2 and 5 and a direct model trained for each k.
+- `targetRole` is `today` (D = T) or `tomorrow` (D = T + 1), with T the issuance date in Europe/Madrid. It is `null` only for the retrospective emissions issued before 1.2.0, which all have `leadDays = 2`.
+- `referenceModel` (`Ridge-M1`) supplies the headline value. Each prediction carries `modelSha256`, `null` only for M0, and `typicalErrorC`, the test MAE for the estimate's k.
 - AEMET is expected to publish the observation around `D + 4`. This date is approximate. Verification is `null` until the observation is available; a zero value is never used to represent missing data.
-- The history always includes `lastAttempt`, shared by both variables. It is `null` if there has been no failed issuance. Otherwise it includes the attempt timestamp, a message, and the reason (`missing_input` or `no_published_data`). For a missing input, the reason identifies the first affected date and its missing variable, or `null` for the variable if both are missing. If no day has both observations, both fields are `null`. The viewer displays the attempt only if it is newer than the latest issuance or there have been no issuances.
+- The history always includes `lastAttempt`, shared by both variables. It is `null` if there has been no failed issuance. Otherwise it includes the attempt timestamp, a message, and the reason (`missing_input`, `no_published_data`, `lead_not_supported` for k = 1 or k > 5, or `already_observed` for k ≤ 0). For a missing input, the reason identifies the first affected date and its missing variable, or `null` for the variable if both are missing. If no day has both observations, both fields are `null`. The viewer displays the attempt only if it is newer than the latest issuance or there have been no issuances.
+
+## Narrative figures
+
+Added in 1.3.0; no earlier operation changes. The `/figures` response schema is a `$ref` to [`story-index.schema.json`](story-index.schema.json).
+
+| GET | Response |
+|---|---|
+| `/figures` | `200` with `analysis/reports/figures/story/index.json`, unchanged |
+| `/figures/{id}.svg`, `/figures/{id}.png` | `200` with the figure file listed for that `id` in the index |
+
+- Only the ids listed in the index are served, and the file name is taken from the index, never from the request. The bytes must match the SHA-256 recorded in the index; otherwise the response is `500`.
+- An unknown id, an unsupported extension or a missing file returns `404`. A file name with path separators, backslashes or `..` returns `400`. Both use `Problem`, with the same CORS rules as the other reads.
+- Responses use `image/svg+xml` or `image/png` with `X-Content-Type-Options: nosniff`. SVG responses also send `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, so a figure opened on its own cannot run scripts.
+- The directory is `GLEA_FIGURES_ROOT` (default `../analysis/reports/figures/story`, relative to `weather/`).
 
 ## Experiment temperature and time semantics
 

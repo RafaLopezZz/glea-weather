@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -25,6 +26,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+import tools.jackson.databind.json.JsonMapper;
 
 @WebMvcTest
 @TestPropertySource(properties = {
@@ -44,14 +47,17 @@ class ViewerEstimatesTest {
               "estimateId":"demo","acquisitionRunId":"acquisition","trainingRunId":"training",
               "issuedAt":"2026-12-08T12:00:00Z","dataCutoff":"2026-12-04",
               "targetDate":"2026-12-06","expectedPublication":"2026-12-10",
+              "leadDays":2,"targetRole":null,"referenceModel":"Ridge-M1",
               "inputs":[{"date":"2026-11-28","observedC":2},{"date":"2026-11-29","observedC":3},
                         {"date":"2026-11-30","observedC":4},{"date":"2026-12-01","observedC":5},
                         {"date":"2026-12-02","observedC":6},{"date":"2026-12-03","observedC":7},
                         {"date":"2026-12-04","observedC":8}],
-              "predictions":[{"model":"M0","family":null,"predictedC":8,"typicalErrorC":2,"extremeWarning":false}],
+              "predictions":[{"model":"M0","family":null,"predictedC":8,"typicalErrorC":2,"extremeWarning":false,
+                              "modelSha256":null}],
               "verification":null
             }
             """;
+    private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String ATTEMPT = """
             {"attemptedAt":"2026-12-08T13:00:00Z",
              "reason":{"code":"missing_input","date":"2026-12-04","variable":"tmax"},
@@ -94,11 +100,12 @@ class ViewerEstimatesTest {
     }
 
     static Stream<String> attempts() {
-        return Stream.of("null", ATTEMPT, """
-                {"attemptedAt":"2026-12-08T13:00:00Z",
-                 "reason":{"code":"no_published_data","date":null,"variable":null},
-                 "message":"No published data."}
-                """);
+        return Stream.concat(Stream.of("null", ATTEMPT),
+                Stream.of("no_published_data", "lead_not_supported", "already_observed").map(code -> """
+                        {"attemptedAt":"2026-12-08T13:00:00Z",
+                         "reason":{"code":"%s","date":null,"variable":null},
+                         "message":"Not issued."}
+                        """.formatted(code)));
     }
 
     @ParameterizedTest
@@ -142,6 +149,40 @@ class ViewerEstimatesTest {
                 ESTIMATE.replace("\"7211B\"", "\"other\""), ESTIMATE.replace("\"horizonDays\":1", "\"horizonDays\":2"))
                 .flatMap(estimate -> Stream.of(Arguments.of(LATEST, estimate),
                         Arguments.of(HISTORY, history(ESTIMATE + "," + estimate, "null"))));
+    }
+
+    static Stream<String> estimatesOutsideTheContract() {
+        return Stream.of(ESTIMATE.replace("\"leadDays\":2", "\"leadDays\":1"),
+                ESTIMATE.replace("\"leadDays\":2", "\"leadDays\":6"),
+                ESTIMATE.replace("\"leadDays\":2", "\"leadDays\":\"2\""),
+                ESTIMATE.replace("\"targetRole\":null", "\"targetRole\":\"yesterday\""),
+                ESTIMATE.replace("\"referenceModel\":\"Ridge-M1\"", "\"referenceModel\":\"HGB-M1\""),
+                ESTIMATE.replace("\"leadDays\":2,", ""),
+                ESTIMATE.replace("\"targetRole\":null,", "\"targetRole\":null,\"extra\":1,"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("estimatesOutsideTheContract")
+    void rejectsEstimatesOutsideContract120(String estimate) throws IOException {
+        Files.writeString(fileFor(LATEST), estimate);
+        Files.writeString(fileFor(HISTORY), history(estimate, "null"));
+        assertProblem(mvc.get().uri(LATEST + QUERY).exchange(), 500);
+        assertProblem(mvc.get().uri(HISTORY + QUERY).exchange(), 500);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "unknown_code", "" })
+    void rejectsAnAttemptWithAnUnknownCode(String code) throws IOException {
+        Files.writeString(fileFor(HISTORY), history(ESTIMATE, ATTEMPT.replace("missing_input", code)));
+        assertProblem(mvc.get().uri(HISTORY + QUERY).exchange(), 500);
+    }
+
+    @Test
+    void fixturesFollowContract120() throws IOException {
+        var contract = ContractSchema.load(ViewerExportsContractTest.OPENAPI);
+        assertThat(contract.errors("/components/schemas/Estimate", JSON.readTree(ESTIMATE))).isEmpty();
+        attempts().forEach(attempt -> assertThat(contract.errors("/components/schemas/Estimates",
+                JSON.readTree(history(ESTIMATE, attempt)))).isEmpty());
     }
 
     static Stream<Arguments> malformedExports() {

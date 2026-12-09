@@ -33,6 +33,9 @@ class ViewerHttpFilter extends OncePerRequestFilter {
 
     private static final Pattern EXPORT_PATH = Pattern.compile("/api/v1/runs/(.*)/(?:predictions|evaluation)");
     private static final String ESTIMATES_PATH = "/api/v1/estimates";
+    private static final String FIGURES_PATH = "/api/v1/figures";
+    // Nombre de fichero sin separadores ni «..»; el controlador solo sirve los que figuran en el índice.
+    private static final Pattern FIGURE_NAME = Pattern.compile("[A-Za-z0-9_-]{1,64}(?:\\.[A-Za-z0-9]{1,8})?");
 
     private final JsonMapper json;
     private final CorsConfiguration cors = new CorsConfiguration();
@@ -77,13 +80,16 @@ class ViewerHttpFilter extends OncePerRequestFilter {
         var export = EXPORT_PATH.matcher(path);
         boolean exportRoute = export.matches();
         boolean estimateRoute = ESTIMATES_PATH.equals(path) || (ESTIMATES_PATH + "/latest").equals(path);
-        if (exportRoute && !ViewerController.RUN_ID.matcher(export.group(1)).matches()) {
+        boolean figureFile = path.startsWith(FIGURES_PATH + "/");
+        boolean figureRoute = FIGURES_PATH.equals(path) || figureFile;
+        if ((exportRoute && !ViewerController.RUN_ID.matcher(export.group(1)).matches())
+                || (figureFile && !FIGURE_NAME.matcher(path.substring(FIGURES_PATH.length() + 1)).matches())) {
             writeProblem(response, HttpStatus.BAD_REQUEST);
         } else if (!estimateRoute && (path.startsWith(ESTIMATES_PATH + "/")
-                || path.startsWith(ESTIMATES_PATH + ";"))) {
+                || path.startsWith(ESTIMATES_PATH + ";")) || path.startsWith(FIGURES_PATH + ";")) {
             writeProblem(response, HttpStatus.NOT_FOUND);
         } else if (preflight) {
-            if (!exportRoute && !estimateRoute && !"/api/v1/runs".equals(path)) {
+            if (!exportRoute && !estimateRoute && !figureRoute && !"/api/v1/runs".equals(path)) {
                 writeProblem(response, HttpStatus.NOT_FOUND);
             }
         } else {
