@@ -32,3 +32,4 @@ Git is read-only for the agent; [A] commits, pushes and enables Pages.
 - L4: Migrations run with `psql` inside the `postgres:18` service container; the database credentials are throwaway values of the job, not secrets.
 - L5: «Crea un README.md breve en la raíz con: qué es el proyecto (2 líneas), insignia del CI, URL pública, arquitectura en una línea, enlaces a los README de weather/, analysis/ y frontend/, y atribución «Datos: AEMET OpenData». Sin texto de la memoria.» weather/ has no README, so its link points to weather/docs/MANUAL-USUARIO.md until [A] decides.
 - L6: «Crea un weather/README.md breve […] El README de la raíz enlaza a este. No toques HELP.md.»
+- L7: setup-python could not find 3.11.9 for the Ubuntu 26.04 image behind ubuntu-latest. Every job now runs on ubuntu-24.04, and Python is '3.11': locally it is 3.11.9 (analysis/.venv), in the CI the latest 3.11 that setup-python provides for the runner.
