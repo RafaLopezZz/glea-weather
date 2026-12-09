@@ -1,0 +1,65 @@
+name: Pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# contents: read is needed by actions/checkout; the deploy job alone gets pages and id-token.
+permissions:
+  contents: read
+
+# One publication at a time; a running one is never cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the viewer
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build
+      - name: Add the exported data and the static configuration
+        # Layout documented in frontend/README.md («Static snapshot mode»).
+        env:
+          SITE: frontend/dist/viewer/browser
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p "$SITE/data"
+          cp -R analysis/reports/viewer/v1 "$SITE/data/v1"
+          cp -R analysis/reports/figures/story "$SITE/data/figures"
+          GENERATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" node -e '
+            const { writeFileSync } = require("node:fs");
+            const { SITE, GENERATED_AT, RUN_ID, RUN_URL } = process.env;
+            const config = { mode: "static", dataBaseUrl: "data",
+              snapshot: { generatedAt: GENERATED_AT, runId: RUN_ID, runUrl: RUN_URL } };
+            writeFileSync(`${SITE}/config.json`, JSON.stringify(config, null, 2) + "\n");
+          '
+          cat "$SITE/config.json"
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: frontend/dist/viewer/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

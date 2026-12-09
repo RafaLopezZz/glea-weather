@@ -11,7 +11,7 @@ Los scripts se aplican **a mano, una sola vez y en orden** sobre la base de dato
 | 5 | `src/main/resources/db/005-fix-persisted-requires-complete-result.sql` | Corrige un hueco con NULL de la 004: un run sin resultado no puede marcarse como persistido |
 
 ## Requisitos
-- PostgreSQL 16 o superior con `psql` en el PATH.
+- PostgreSQL 18 (versión usada en desarrollo y en el CI) con `psql` en el PATH.
 - Una base de datos vacía creada por su propietario: `CREATE DATABASE gleaweather_test;`
 
 ## Aplicar (PowerShell, desde `weather`)
