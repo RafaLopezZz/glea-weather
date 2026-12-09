@@ -78,7 +78,7 @@ The OpenAPI schemas enforce structure, enum values, nullability, non-negative co
 
 ## Simulated data
 
-`demo.json` groups response bodies as `runs`, `predictions[]`, `evaluations[]`, and `estimates`; this envelope is a fixture container, **not an API response**. Each body validates against its operation's OpenAPI schema using Ajv 2020 and date formats.
+`demo.json` groups response bodies as `runs`, `predictions[]`, `evaluations[]`, `estimates`, and `figures` (a simulated `/figures` index plus its SVG files); this envelope is a fixture container, **not an API response**. Each body validates against its operation's OpenAPI schema using Ajv 2020 and date formats.
 
 - One illustrative run; validation: 2024-12-01…14; test: 2025-01-01…14.
 - Two variables, +1 day, AEMET 7211B; 14 target dates per context, 12 observations and two missing observations.

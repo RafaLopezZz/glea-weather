@@ -1515,5 +1515,65 @@
         }
       }
     }
+  },
+  "figures": {
+    "index": {
+      "version": 1,
+      "figures": [
+        {
+          "id": "F1",
+          "order": 1,
+          "section": "Demostración",
+          "title": "Figura simulada 1",
+          "subtitle": "Datos de demostración · No corresponden al experimento",
+          "caption": "Figura del modo de demostración. No representa resultados reales.",
+          "files": {
+            "svg": "F1.svg",
+            "png": "F1.png"
+          },
+          "sha256": {
+            "svg": "454b9edb5be6339ae0ba84a95558af3c1640aef4199cb13138e32d03e081cc95",
+            "png": "454b9edb5be6339ae0ba84a95558af3c1640aef4199cb13138e32d03e081cc95"
+          }
+        },
+        {
+          "id": "F2",
+          "order": 2,
+          "section": "Demostración",
+          "title": "Figura simulada 2",
+          "subtitle": "Datos de demostración · No corresponden al experimento",
+          "caption": "Figura del modo de demostración. No representa resultados reales.",
+          "files": {
+            "svg": "F2.svg",
+            "png": "F2.png"
+          },
+          "sha256": {
+            "svg": "70e717e2e12c6b76944140537d32a7fcc5c284fb8275fc839f3b2b54d04357e3",
+            "png": "70e717e2e12c6b76944140537d32a7fcc5c284fb8275fc839f3b2b54d04357e3"
+          }
+        },
+        {
+          "id": "F3",
+          "order": 3,
+          "section": "Demostración",
+          "title": "Figura simulada 3",
+          "subtitle": "Datos de demostración · No corresponden al experimento",
+          "caption": "Figura del modo de demostración. No representa resultados reales.",
+          "files": {
+            "svg": "F3.svg",
+            "png": "F3.png"
+          },
+          "sha256": {
+            "svg": "3da0d0059de9075f8d70e3d3f59c999a0bdda412e129793a483495fa6b55102e",
+            "png": "3da0d0059de9075f8d70e3d3f59c999a0bdda412e129793a483495fa6b55102e"
+          }
+        }
+      ]
+    },
+    "svg": {
+      "F1.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 360\" width=\"640\" height=\"360\"><rect width=\"640\" height=\"360\" fill=\"#f5efef\"/><rect x=\"80\" y=\"180\" width=\"60\" height=\"120\" fill=\"#53444a\"/><rect x=\"170\" y=\"120\" width=\"60\" height=\"180\" fill=\"#53444a\"/><rect x=\"260\" y=\"210\" width=\"60\" height=\"90\" fill=\"#53444a\"/><rect x=\"350\" y=\"90\" width=\"60\" height=\"210\" fill=\"#53444a\"/><rect x=\"440\" y=\"150\" width=\"60\" height=\"150\" fill=\"#53444a\"/><line x1=\"60\" y1=\"300\" x2=\"580\" y2=\"300\" stroke=\"#62595d\"/><text x=\"320\" y=\"340\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"18\" fill=\"#62595d\">Figura simulada 1</text></svg>",
+      "F2.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 360\" width=\"640\" height=\"360\"><rect width=\"640\" height=\"360\" fill=\"#f5efef\"/><rect x=\"80\" y=\"180\" width=\"60\" height=\"120\" fill=\"#e97132\"/><rect x=\"170\" y=\"120\" width=\"60\" height=\"180\" fill=\"#e97132\"/><rect x=\"260\" y=\"210\" width=\"60\" height=\"90\" fill=\"#e97132\"/><rect x=\"350\" y=\"90\" width=\"60\" height=\"210\" fill=\"#e97132\"/><rect x=\"440\" y=\"150\" width=\"60\" height=\"150\" fill=\"#e97132\"/><line x1=\"60\" y1=\"300\" x2=\"580\" y2=\"300\" stroke=\"#62595d\"/><text x=\"320\" y=\"340\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"18\" fill=\"#62595d\">Figura simulada 2</text></svg>",
+      "F3.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 640 360\" width=\"640\" height=\"360\"><rect width=\"640\" height=\"360\" fill=\"#f5efef\"/><rect x=\"80\" y=\"180\" width=\"60\" height=\"120\" fill=\"#a14000\"/><rect x=\"170\" y=\"120\" width=\"60\" height=\"180\" fill=\"#a14000\"/><rect x=\"260\" y=\"210\" width=\"60\" height=\"90\" fill=\"#a14000\"/><rect x=\"350\" y=\"90\" width=\"60\" height=\"210\" fill=\"#a14000\"/><rect x=\"440\" y=\"150\" width=\"60\" height=\"150\" fill=\"#a14000\"/><line x1=\"60\" y1=\"300\" x2=\"580\" y2=\"300\" stroke=\"#62595d\"/><text x=\"320\" y=\"340\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"18\" fill=\"#62595d\">Figura simulada 3</text></svg>"
+    }
   }
 }

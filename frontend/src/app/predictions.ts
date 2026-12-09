@@ -110,6 +110,8 @@ export class PredictionsPanel {
   chooseModel(model: string) {
     if (model === 'M1' || model === 'M2') this.model.set(model);
   }
+  /** Last day of input data for a target date: D−2 in the frozen experiment. */
+  cutoff(date: string) { return isoDate(day(date) - 2); }
   value(point: Prediction, model: Model) { return point.predictions.find(p => p.model === model)?.predictedC ?? null; }
   error(point: Prediction, model: Model) {
     const predicted = this.value(point, model);

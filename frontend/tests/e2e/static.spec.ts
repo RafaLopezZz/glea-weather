@@ -1,4 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
+import { loaded } from './helpers';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE, SNAPSHOT } from '../static-snapshot.mjs';
@@ -82,4 +83,28 @@ test('static snapshot: the figure index and every figure file are published next
 test('static snapshot: nothing is served outside the sub-path', async ({ request }) => {
   expect((await request.get('/config.json')).status()).toBe(404);
   expect((await request.get('/data/v1/runs.json')).status()).toBe(404);
+});
+
+test('static snapshot: Resultados shows F1–F7 from figures/index.json, and a failed figure only affects itself', async ({ page }, testInfo) => {
+  await page.route('**/data/figures/F3.svg', route => route.abort());
+  const { requests } = await open(page);
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click();
+  const ordered = [...figures.figures].sort((a: { order: number }, b: { order: number }) => a.order - b.order);
+  const cards = page.locator('.figure-card');
+  await expect(cards.locator('h2')).toHaveText(ordered.map((figure: { title: string }) => figure.title));
+  for (const [i, figure] of ordered.entries()) {
+    await expect(cards.nth(i).locator('.figure-subtitle')).toHaveText(figure.subtitle);
+    await expect(cards.nth(i).locator('figcaption')).toHaveText(figure.caption);
+    if (figure.id === 'F3') {
+      await expect(cards.nth(i).getByRole('status')).toHaveText('No se pudo cargar la figura F3.');
+    } else {
+      await loaded(cards.nth(i).getByRole('img', { name: figure.title, exact: true }));
+    }
+  }
+  await expect(page.locator('.figure-note')).toHaveCount(0);
+  expect(requests.map(url => url.pathname)).toEqual(expect.arrayContaining([
+    `${BASE}data/figures/index.json`, `${BASE}figure-notes.json`, `${BASE}data/figures/F1.svg`,
+  ]));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('static-results.png'), fullPage: true });
 });

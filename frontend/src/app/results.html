@@ -1,0 +1,35 @@
+<section aria-label="Figuras de resultados" [attr.aria-busy]="state() === 'loading'">
+  @switch (state()) {
+    @case ('loading') {
+      <div class="state-panel" role="status"><span class="loader" aria-hidden="true"></span><h2>Cargando figuras…</h2></div>
+    }
+    @case ('error') {
+      <div class="state-panel" role="alert">
+        <h2>No se pudieron cargar las figuras</h2>
+        <p>Comprueba la conexión o el origen de los datos. No se mostrarán datos de respaldo.</p>
+        <button class="primary" (click)="load()">Reintentar</button>
+      </div>
+    }
+    @case ('ready') {
+      <div class="figure-list">
+        @for (figure of figures(); track figure.id) {
+          <article class="card figure-card" [attr.aria-labelledby]="'figure-' + figure.id">
+            <figure>
+              <h2 [id]="'figure-' + figure.id">{{ figure.title }}</h2>
+              <p class="figure-subtitle">{{ figure.subtitle }}</p>
+              @if (figure.src && !failed().has(figure.id)) {
+                <img [src]="figure.src" [alt]="figure.title" loading="lazy" decoding="async" (error)="markFailed(figure.id)">
+              } @else {
+                <div class="inline-warning figure-failed" role="status">No se pudo cargar la figura {{ figure.id }}.</div>
+              }
+              <figcaption>{{ figure.caption }}</figcaption>
+            </figure>
+            @if (figure.note) {
+              <p class="figure-note">{{ figure.note }}</p>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+</section>

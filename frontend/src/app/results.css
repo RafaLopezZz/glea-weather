@@ -1,0 +1,11 @@
+.figure-list { display: grid; gap: 24px; }
+.figure-card { padding: 22px 24px; }
+.figure-card figure { margin: 0; }
+.figure-subtitle { font-size: 12px; margin-top: 6px; }
+.figure-card img { display: block; width: 100%; height: auto; margin-top: 16px; }
+.figure-failed { margin: 16px 0 0; }
+.figure-card figcaption { margin-top: 12px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+.figure-note { margin-top: 14px; padding-top: 14px; border-top: 1px solid #e7e1e1; font-size: 13px; color: #352e32; line-height: 1.7; white-space: pre-line; }
+@media (max-width: 600px) {
+  .figure-card { padding: 18px 16px; }
+}

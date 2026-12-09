@@ -8,6 +8,7 @@
   <nav aria-label="Principal">
     <button (click)="view.set('predictions')" [class.active]="view() === 'predictions'" [attr.aria-current]="view() === 'predictions' ? 'page' : null">Predicciones</button>
     <button (click)="view.set('evaluation')" [class.active]="view() === 'evaluation'" [attr.aria-current]="view() === 'evaluation' ? 'page' : null">Evaluación</button>
+    <button (click)="view.set('results')" [class.active]="view() === 'results'" [attr.aria-current]="view() === 'results' ? 'page' : null">Resultados</button>
     <button (click)="view.set('estimates')" [class.active]="view() === 'estimates'" [attr.aria-current]="view() === 'estimates' ? 'page' : null">Estimación</button>
   </nav>
 </header>
@@ -16,6 +17,9 @@
     @if (view() === 'estimates') {
       <div class="page-heading"><h1>Estimación</h1><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
       <gw-estimates [stationId]="context().stationId" [horizonDays]="context().horizonDays" />
+    } @else if (view() === 'results') {
+      <div class="page-heading"><h1>Resultados</h1></div>
+      <gw-results />
     } @else {
     <div class="page-heading"><div><h1>{{ view() === 'predictions' ? 'Predicciones' : 'Evaluación' }}</h1><p>{{ view() === 'predictions' ? 'Observado y predicho por fecha objetivo. Explora el detalle de cada día.' : 'Comparación de modelos sobre la partición completa, con sus denominadores.' }}</p></div><span class="context-chip">Tmin / Tmax <span>· °C</span></span></div>
     <section class="context-bar" aria-label="Contexto del experimento">

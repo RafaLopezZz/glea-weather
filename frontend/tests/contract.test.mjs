@@ -128,3 +128,13 @@ for (const [label, change] of [
     assert.equal(validate(history), false);
   });
 }
+
+test('simulated figure index satisfies the /figures schema and names only the SVGs it carries', () => {
+  const validate = ajv.compile(read('../../docs/viewer/story-index.schema.json'));
+  assert.ok(validate(demo.figures.index), JSON.stringify(validate.errors));
+  assert.deepEqual(api.paths['/figures'].get.responses['200'].content['application/json'].schema,
+    { $ref: 'story-index.schema.json' });
+  assert.deepEqual(demo.figures.index.figures.map(figure => figure.files.svg), Object.keys(demo.figures.svg));
+  for (const svg of Object.values(demo.figures.svg)) assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>.*<\/svg>$/);
+  for (const svg of Object.values(demo.figures.svg)) assert.doesNotMatch(svg, /<script|on\w+=/i);
+});

@@ -25,9 +25,9 @@ Git is read-only for the agent; [A] commits each sublote after review.
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
 | T1 | S1–S5 | inline | done | ed81699 |
-| T1b | L4 | inline | done, awaiting review by [A] | — |
-| T2 | S6–S8, S14, L5 | inline | done, awaiting review by [A] | — |
-| T3 | S9, S10, S14 | inline | pending | — |
+| T1b | L4, L6 | inline | done; L6 awaiting review by [A] | — |
+| T2 | S6–S8, S14, L5 | inline | done | committed by [A] |
+| T3 | S9, S10, S14, L7 | inline | done, awaiting review by [A] | — |
 | T4 | S11–S13, S14 | inline | pending | — |
 
 ## Log
@@ -37,3 +37,5 @@ Git is read-only for the agent; [A] commits each sublote after review.
 - L3: The e2e suite pins mock mode by intercepting `config.json`, so it no longer depends on the working copy of `public/config.json`.
 - L4 (5a adjustments): «en el panel del día, «Horizonte +1 día · datos hasta D−2»; eje Y con marcas cada 5 °C; formato de fecha único «d mmm aaaa» en panel y tabla».
 - L5 (5d decision, option A): «El modo static usa tal cual la estructura que ya genera el exportador y lee --serve (v1/{runId}/{split}/{variable}/…, v1/estimates/{variable}/…), y añade las figuras en figures/ (index.json y F1–F7). El adaptador traduce cada llamada de la API a su fichero. No hay segunda copia ni código nuevo en Python.» The snapshot date and run come from `config.json` (`snapshot`), which the lote 6 workflow writes; `<base href="./">` makes the build work from any sub-path.
+- L6: «Panel del día: cambia «datos hasta D−2» por la fecha calculada («datos hasta el 29 dic 2025»).» The viewer has no Angular router (tabs are a signal), so reloading on Pages needs neither HashLocationStrategy nor 404.html.
+- L7 (5b): «Los textos de [A] van en frontend/public/figure-notes.json, con las claves F1–F7 y todas vacías por defecto. Si el texto de una figura está vacío, no se muestra nada. […] Si una figura falla al cargar, aparece un aviso en su lugar y la pestaña sigue funcionando. Pruebas: unitarias y e2e en mock, http y static.» Mock mode shows three simulated figures stored in demo.json.

@@ -155,11 +155,11 @@ describe('prediction axis and marks', () => {
 });
 
 describe('prediction table and selection', () => {
-  it('shows the day as «d mmm aaaa» with its horizon and data cut-off, in the panel and the table', () => {
+  it('shows the day as «d mmm aaaa» with its horizon and the D−2 data cut-off, in the panel and the table', () => {
     const { root } = render(series(40));
     const detail = root.querySelector('.day-detail')!;
     expect(detail.querySelector('h2')?.textContent).toBe('9 feb 2024');
-    expect(detail.textContent).toContain('Horizonte +1 día · datos hasta D−2');
+    expect(detail.textContent).toContain('Horizonte +1 día · datos hasta el 7 feb 2024');
     expect([...root.querySelectorAll('tbody .date-button')].map(button => button.textContent)).toContain('9 feb 2024');
     expect(root.querySelector('tbody .date-button')?.textContent).toBe('31 ene 2024');
   });

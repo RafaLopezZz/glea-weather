@@ -1,10 +1,11 @@
 import { test, expect, Page } from '@playwright/test';
+import { loaded } from './helpers';
 import { createServer, Server } from 'node:http';
 import fixture from '../../../docs/viewer/demo.json';
 
 let server: Server;
 let baseUrl: string;
-let scenario: 'ready' | 'error' | 'empty' | 'no-predictions' | 'slow' | 'reference-missing' | 'long' = 'ready';
+let scenario: 'ready' | 'error' | 'empty' | 'no-predictions' | 'slow' | 'reference-missing' | 'long' | 'figure-missing' = 'ready';
 let requests: { method: string | undefined; path: string; query: Record<string, string> }[] = [];
 
 test.beforeAll(async () => {
@@ -34,6 +35,15 @@ test.beforeAll(async () => {
         };
       }
       payload = evaluation;
+    } else if (url.pathname === '/api/v1/figures') {
+      payload = fixture.figures.index;
+    } else if (url.pathname.startsWith('/api/v1/figures/')) {
+      const file = url.pathname.slice('/api/v1/figures/'.length);
+      const svg = (fixture.figures.svg as Record<string, string>)[file];
+      if (!svg || (scenario === 'figure-missing' && file === 'F2.svg')) { response.writeHead(404); response.end('{}'); return; }
+      response.setHeader('Content-Type', 'image/svg+xml');
+      response.end(svg);
+      return;
     } else { response.writeHead(404); response.end('{}'); return; }
     if (scenario === 'slow') setTimeout(() => response.end(JSON.stringify(payload)), 700);
     else response.end(JSON.stringify(payload));
@@ -223,4 +233,54 @@ test('long partition: 90-day window, window buttons, minimap, month ticks, paged
   await expect(page.locator('tbody .date-button[aria-pressed="true"]')).toHaveCount(0);
   await noOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('long-selected.png'), fullPage: true });
+});
+
+test('Resultados in mock mode: simulated figures in order, alt text, captions and only non-empty notes', async ({ page }, testInfo) => {
+  await useMock(page);
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Resultados');
+  const cards = page.locator('.figure-card');
+  await expect(cards.locator('h2')).toHaveText(['Figura simulada 1', 'Figura simulada 2', 'Figura simulada 3']);
+  for (const [i, title] of ['Figura simulada 1', 'Figura simulada 2', 'Figura simulada 3'].entries()) {
+    const image = cards.nth(i).getByRole('img', { name: title, exact: true });
+    await loaded(image);
+    await expect(cards.nth(i).locator('figcaption')).toHaveText('Figura del modo de demostración. No representa resultados reales.');
+  }
+  await expect(page.locator('.figure-note')).toHaveCount(0);
+  await noOverflow(page);
+  await page.screenshot({ path: testInfo.outputPath('results-mock.png'), fullPage: true });
+
+  await page.route('**/figure-notes.json', route => route.fulfill({ json: { F1: '', F2: 'Texto de prueba.', F3: '' } }));
+  await page.getByRole('button', { name: 'Predicciones', exact: true }).click();
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click();
+  await expect(page.locator('.figure-note')).toHaveText(['Texto de prueba.']);
+  await expect(cards.nth(1).locator('.figure-note')).toHaveText('Texto de prueba.');
+});
+
+test('Resultados over HTTP reads /figures and keeps working when one figure fails', async ({ page }) => {
+  scenario = 'figure-missing';
+  await useHttp(page);
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click();
+  const cards = page.locator('.figure-card');
+  await expect(cards).toHaveCount(3);
+  await loaded(cards.nth(0).getByRole('img', { name: 'Figura simulada 1', exact: true }));
+  await loaded(cards.nth(2).getByRole('img', { name: 'Figura simulada 3', exact: true }));
+  await expect(cards.nth(1).getByRole('status')).toHaveText('No se pudo cargar la figura F2.');
+  await expect(cards.nth(1).getByRole('heading')).toHaveText('Figura simulada 2');
+  expect(requests.map(request => request.path)).toEqual(expect.arrayContaining([
+    '/api/v1/figures', '/api/v1/figures/F1.svg', '/api/v1/figures/F2.svg', '/api/v1/figures/F3.svg',
+  ]));
+  await page.getByRole('button', { name: 'Evaluación', exact: true }).click();
+  await expect(page.getByRole('table').first()).toBeVisible();
+});
+
+test('Resultados over HTTP reports an unavailable index and recovers on retry', async ({ page }) => {
+  await useHttp(page);
+  await expect(page.getByRole('table')).toBeVisible();
+  scenario = 'error';
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('No se pudieron cargar las figuras');
+  scenario = 'ready';
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+  await expect(page.locator('.figure-card')).toHaveCount(3);
 });

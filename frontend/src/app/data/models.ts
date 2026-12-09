@@ -64,12 +64,27 @@ export interface Estimates {
     message: string;
   } | null;
 }
+/** Narrative figure from story-index.schema.json. */
+export interface Figure {
+  id: string;
+  order: number;
+  section: string;
+  title: string;
+  subtitle: string;
+  caption: string;
+  files: { svg: string; png: string };
+  sha256: { svg: string; png: string };
+}
+export interface FigureIndex { version: 1; figures: Figure[] }
 export interface ViewerData {
   listRuns(context: QueryContext, signal?: AbortSignal): Promise<Runs>;
   predictions(context: Context, signal?: AbortSignal): Promise<Predictions>;
   evaluation(context: Context, signal?: AbortSignal): Promise<Evaluation>;
   latestEstimate(context: EstimateContext, signal?: AbortSignal): Promise<Estimate | null>;
   listEstimates(context: EstimateContext, signal?: AbortSignal): Promise<Estimates>;
+  figureIndex(signal?: AbortSignal): Promise<FigureIndex>;
+  /** URL of a figure file named in the index; throws for any other name. */
+  figureUrl(file: string): string;
 }
 /** Snapshot published by the daily pipeline: when it was generated and the Actions run that produced it. */
 export interface Snapshot { generatedAt: string; runId: string; runUrl: string }

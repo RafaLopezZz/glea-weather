@@ -85,6 +85,13 @@ export class HttpData implements ViewerData {
     for (const estimate of history.estimates) checkEstimateContext(estimate, context);
     return history;
   }
+  async figureIndex(signal?: AbortSignal) {
+    return this.decode('FigureIndex', await fetch(this.url('/figures', {}), { signal, headers: { Accept: 'application/json' } }));
+  }
+  figureUrl(file: string) {
+    if (!FIGURE_FILE.test(file)) throw new Error(`Invalid figure file ${file}`);
+    return this.url(`/figures/${file}`, {}).href;
+  }
   private checkContext<T extends { context: Context }>(response: T, expected: Context): T {
     if (Object.entries(expected).some(([key, value]) => response.context[key as keyof Context] !== value)) {
       throw new Error('Response context does not match request');
@@ -134,6 +141,19 @@ export class MockData implements ViewerData {
     const result = validate('Estimates', history[context.variable]);
     for (const estimate of result.estimates) checkEstimateContext(estimate, context);
     return structuredClone(result);
+  }
+  private svgs = new Map<string, string>();
+  async figureIndex() {
+    const { figures } = await this.fixture;
+    const index = validate('FigureIndex', structuredClone(figures.index));
+    this.svgs = new Map(Object.entries(figures.svg));
+    return index;
+  }
+  // The demo has only SVG files, kept in the fixture and returned as data URLs once the index is read.
+  figureUrl(file: string) {
+    const svg = this.svgs.get(file);
+    if (svg === undefined) throw new Error(`Figure ${file} not in the demo`);
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   }
   private matches(actual: Record<string, unknown>, expected: Context) {
     return Object.entries(expected).every(([key, value]) => actual[key] === value);

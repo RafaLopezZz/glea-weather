@@ -38,7 +38,7 @@
     <aside class="card day-detail" aria-label="Detalle del día">
       <span class="eyebrow">DÍA SELECCIONADO</span>
       @if (detail(); as point) {
-        <h2>{{longDate(point.targetDate)}}</h2><p>Horizonte +1 día · datos hasta D−2</p>
+        <h2>{{longDate(point.targetDate)}}</h2><p>Horizonte +1 día · datos hasta el {{longDate(cutoff(point.targetDate))}}</p>
         <div class="observed-value"><span>Observado</span><strong>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</strong></div>
         @for (model of visibleModels(); track model) {<div class="day-model"><div><span class="model-badge" [class]="'model-badge ' + model">{{model}}</span><strong>{{temperature(value(point, model))}}</strong></div><span>Error absoluto: {{temperature(error(point, model))}}</span></div>}
         <p class="detail-hint">Selecciona un día en el gráfico o en la tabla.</p>

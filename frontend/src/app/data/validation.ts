@@ -1,7 +1,8 @@
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import contract from '../../../../docs/viewer/openapi-v1.json';
-import { Estimate, Estimates, Evaluation, Predictions, Runs } from './models';
+import storyIndex from '../../../../docs/viewer/story-index.schema.json';
+import { Estimate, Estimates, Evaluation, FigureIndex, Predictions, Runs } from './models';
 
 const ajv = new Ajv2020({ allErrors: true });
 ajv.addKeyword('components');
@@ -15,8 +16,12 @@ const validators = {
   Evaluation: compile<Evaluation>('Evaluation'),
   Estimate: compile<Estimate>('Estimate'),
   Estimates: compile<Estimates>('Estimates'),
+  // The /figures response is the schema that openapi-v1.json references.
+  FigureIndex: ajv.compile<FigureIndex>(storyIndex),
 };
-interface Responses { Runs: Runs; Predictions: Predictions; Evaluation: Evaluation; Estimate: Estimate; Estimates: Estimates }
+interface Responses {
+  Runs: Runs; Predictions: Predictions; Evaluation: Evaluation; Estimate: Estimate; Estimates: Estimates; FigureIndex: FigureIndex;
+}
 
 export function validate<K extends keyof Responses>(name: K, input: unknown): Responses[K] {
   const validator = validators[name];

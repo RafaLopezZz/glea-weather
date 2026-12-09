@@ -5,10 +5,11 @@ import { longDate, madridDate } from './format';
 import { PredictionsPanel } from './predictions';
 import { EvaluationPanel } from './evaluation';
 import { EstimatesPanel } from './estimates';
+import { ResultsPanel } from './results';
 
 @Component({
   selector: 'gw-app',
-  imports: [PredictionsPanel, EvaluationPanel, EstimatesPanel],
+  imports: [PredictionsPanel, EvaluationPanel, ResultsPanel, EstimatesPanel],
   templateUrl: './app.html',
 })
 export class App implements OnDestroy {
@@ -17,7 +18,7 @@ export class App implements OnDestroy {
   readonly longDate = longDate;
   readonly madridDate = madridDate;
   private readonly data = inject(DATA);
-  readonly view = signal<'predictions' | 'evaluation' | 'estimates'>('predictions');
+  readonly view = signal<'predictions' | 'evaluation' | 'results' | 'estimates'>('predictions');
   readonly context = signal<Context>({ runId: '', stationId: '7211B', horizonDays: 1, split: 'test', variable: 'tmax' });
   readonly runs = signal<Run[]>([]);
   readonly predictions = signal<Predictions | null>(null);
