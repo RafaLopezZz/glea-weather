@@ -59,7 +59,8 @@ def test_reproduces_test_by_target_and_date_and_keeps_frozen_inputs(reports, tmp
     selected.write_text("{}", encoding="utf-8")
     predictions = reports / "test_predictions.csv"
     header, *rows = predictions.read_text(encoding="utf-8").splitlines()
-    predictions.write_text("\n".join([header, *reversed(rows)]) + "\n", encoding="utf-8")
+    # CRLF on every platform, as the real file: the test checks below that it stays unchanged and CRLF.
+    textio.write_crlf(predictions, "\n".join([header, *reversed(rows)]) + "\n")
     before = {path.name: sha256(path.read_bytes()).hexdigest() for path in reports.iterdir()}
 
     final_models.main()
