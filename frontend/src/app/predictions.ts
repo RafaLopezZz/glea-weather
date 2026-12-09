@@ -11,6 +11,7 @@ const PLOT = { left: 56, right: 766, top: 32, bottom: 234 };
 const MINIMAP = { left: 8, right: 792, top: 6, bottom: 42 };
 // Minimum distance between two month labels, in viewBox units; mobile text is 20 units high.
 const LABEL_GAP = 80;
+const Y_STEP = 5;
 const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS;
 const isoDate = (value: number) => new Date(value * DAY_MS).toISOString().slice(0, 10);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -58,13 +59,13 @@ export class PredictionsPanel {
   readonly range = computed(() => {
     const values = this.points().flatMap(point => [point.observedC, ...this.visibleModels().map(m => this.value(point, m))])
       .filter((value): value is number => value !== null);
-    if (!values.length) return { min: 0, max: 12 };
-    const min = Math.floor(Math.min(...values)) - 2;
-    const step = Math.max(1, Math.ceil((Math.ceil(Math.max(...values)) + 2 - min) / 4));
-    return { min, max: min + step * 4 };
+    if (!values.length) return { min: 0, max: 15 };
+    // At least 1 °C of margin, rounded outwards to the 5 °C grid.
+    const min = Math.floor((Math.min(...values) - 1) / Y_STEP) * Y_STEP;
+    return { min, max: Math.max(Math.ceil((Math.max(...values) + 1) / Y_STEP) * Y_STEP, min + Y_STEP) };
   });
   readonly ticks = computed(() =>
-    Array.from({ length: 5 }, (_, i) => this.range().min + (this.range().max - this.range().min) * i / 4));
+    Array.from({ length: (this.range().max - this.range().min) / Y_STEP + 1 }, (_, i) => this.range().min + i * Y_STEP));
   /** One tick per month start in the window; long windows label every n-th month. */
   readonly monthTicks = computed(() => {
     const { start, end } = this.bounds();

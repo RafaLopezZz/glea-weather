@@ -99,3 +99,32 @@ it('selects the first available run and keeps it when it is still available in t
   expect(app.state()).toBe('ready');
   expect(app.context().runId).toBe('demo-2025-01');
 });
+
+it('labels a static snapshot and links the pipeline run that generated it', async () => {
+  const mock = new MockData();
+  TestBed.configureTestingModule({ providers: [
+    { provide: DATA, useValue: mock },
+    { provide: CONFIG, useValue: { mode: 'static', dataBaseUrl: 'data', snapshot: {
+      generatedAt: '2026-12-08T23:30:00Z', runId: '12345',
+      runUrl: 'https://github.com/RafaLopezZz/glea-weather/actions/runs/12345',
+    } } },
+  ] });
+  const fixture = TestBed.createComponent(App);
+  await fixture.componentInstance.load();
+  fixture.detectChanges();
+  const root: HTMLElement = fixture.nativeElement;
+  expect(root.querySelector('.demo-banner')?.textContent?.trim())
+    .toBe('Instantánea diaria · Evaluación retrospectiva · No es un pronóstico en directo');
+  // 23:30 UTC on 8 Dec is already 9 Dec in Madrid.
+  expect(root.querySelector('.snapshot-note')?.textContent?.trim())
+    .toBe('Instantánea generada el 9 dic 2026 por el pipeline diario (run 12345)');
+  expect(root.querySelector('.snapshot-note a')?.getAttribute('href'))
+    .toBe('https://github.com/RafaLopezZz/glea-weather/actions/runs/12345');
+});
+
+it('shows no snapshot note outside static mode', async () => {
+  const fixture = createApp(new MockData());
+  await fixture.componentInstance.load();
+  fixture.detectChanges();
+  expect((fixture.nativeElement as HTMLElement).querySelector('.snapshot-note')).toBeNull();
+});

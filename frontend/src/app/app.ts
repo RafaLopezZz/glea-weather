@@ -1,6 +1,7 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
 import { CONFIG, DATA } from './data/adapters';
 import { Context, Evaluation, Predictions, Run, Split, Variable } from './data/models';
+import { longDate, madridDate } from './format';
 import { PredictionsPanel } from './predictions';
 import { EvaluationPanel } from './evaluation';
 import { EstimatesPanel } from './estimates';
@@ -12,6 +13,9 @@ import { EstimatesPanel } from './estimates';
 })
 export class App implements OnDestroy {
   readonly config = inject(CONFIG);
+  readonly snapshot = () => this.config.mode === 'static' ? this.config.snapshot : null;
+  readonly longDate = longDate;
+  readonly madridDate = madridDate;
   private readonly data = inject(DATA);
   readonly view = signal<'predictions' | 'evaluation' | 'estimates'>('predictions');
   readonly context = signal<Context>({ runId: '', stationId: '7211B', horizonDays: 1, split: 'test', variable: 'tmax' });

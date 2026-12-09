@@ -82,7 +82,7 @@ test('demo: chart, filters, daily detail, missing observation, full evaluation a
   await expect(page.getByLabel('Ejecución', { exact: true })).toContainText('Experimento de demostración');
   await noOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('predictions.png'), fullPage: true });
-  await page.getByRole('button', { name: '2025-01-13' }).click();
+  await page.getByRole('button', { name: '13 ene 2025', exact: true }).click();
   await expect(page.getByLabel('Detalle del día')).toContainText('Sin observación');
   await page.getByRole('button', { name: 'M2 · Con lluvia' }).click();
   await expect(page.getByRole('columnheader', { name: 'M1 (°C)', exact: true })).toHaveCount(0);
@@ -90,8 +90,8 @@ test('demo: chart, filters, daily detail, missing observation, full evaluation a
   await expect(page.getByRole('columnheader', { name: 'M2 (°C)', exact: true })).toBeVisible();
   await page.getByLabel('Ir a la fecha', { exact: true }).fill('2025-01-03');
   await page.getByLabel('Ir a la fecha', { exact: true }).dispatchEvent('change');
-  await expect(page.getByRole('button', { name: '2025-01-03' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel('Detalle del día')).toContainText('2025-01-03');
+  await expect(page.getByRole('button', { name: '3 ene 2025', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Detalle del día')).toContainText('3 ene 2025');
   await page.getByRole('button', { name: 'Evaluación', exact: true }).click();
   await expect(page.getByRole('heading', { name: '2025-01-01 → 2025-01-14' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Modelo no disponible', exact: true })).toBeVisible();
@@ -162,7 +162,7 @@ test('missing reference is not represented as a zero comparison', async ({ page 
 test('date jump errors and keyboard day selection remain accessible', async ({ page }) => {
   await useMock(page);
   await expect(page.getByRole('table')).toBeVisible();
-  const day = page.getByRole('button', { name: '2025-01-04' });
+  const day = page.getByRole('button', { name: '4 ene 2025', exact: true });
   await day.focus();
   await page.keyboard.press('Enter');
   await expect(day).toHaveAttribute('aria-pressed', 'true');
@@ -208,17 +208,17 @@ test('long partition: 90-day window, window buttons, minimap, month ticks, paged
   await page.getByLabel('Ir a la fecha', { exact: true }).fill('2024-03-15');
   await page.getByLabel('Ir a la fecha', { exact: true }).dispatchEvent('change');
   await expect(page.getByText('Página 3 de 25')).toBeVisible();
-  await expect(page.getByRole('button', { name: '2024-03-15' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(detail).toContainText('2024-03-15');
+  await expect(page.getByRole('button', { name: '15 mar 2024', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(detail).toContainText('15 mar 2024');
   await expect(page.locator('svg.chart .selected-day')).toHaveCount(1);
 
   const hit = page.locator('svg.chart .hit-area');
   await hit.click({ position: { x: 2, y: (await hit.boundingBox())!.height / 2 } });
   const selected = page.locator('tbody .date-button[aria-pressed="true"]');
   // The window is centred on 15 Mar, so its left edge is 31 Jan, on the second page of the table.
-  await expect(selected).toHaveText('2024-01-31');
+  await expect(selected).toHaveText('31 ene 2024');
   await expect(page.getByText('Página 2 de 25')).toBeVisible();
-  await expect(detail).toContainText('2024-01-31');
+  await expect(detail).toContainText('31 ene 2024');
   await page.getByRole('button', { name: 'Siguiente' }).click();
   await expect(page.locator('tbody .date-button[aria-pressed="true"]')).toHaveCount(0);
   await noOverflow(page);

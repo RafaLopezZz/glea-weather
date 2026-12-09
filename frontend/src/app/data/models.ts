@@ -71,4 +71,7 @@ export interface ViewerData {
   latestEstimate(context: EstimateContext, signal?: AbortSignal): Promise<Estimate | null>;
   listEstimates(context: EstimateContext, signal?: AbortSignal): Promise<Estimates>;
 }
-export interface AppConfig { mode: 'mock' | 'http'; apiBaseUrl: string }
+/** Snapshot published by the daily pipeline: when it was generated and the Actions run that produced it. */
+export interface Snapshot { generatedAt: string; runId: string; runUrl: string }
+export type AppConfig = { mode: 'mock' | 'http'; apiBaseUrl: string } |
+  { mode: 'static'; dataBaseUrl: string; snapshot: Snapshot };

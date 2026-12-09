@@ -10,6 +10,10 @@ const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "
 const month = (date: string): string => MONTHS[Number(date.slice(5, 7)) - 1];
 /** «ene 24» for an ISO date. */
 export const monthLabel = (date: string): string => `${month(date)} ${date.slice(2, 4)}`;
+/** ISO date of an instant in Madrid, where the daily pipeline and AEMET dates live. */
+export const madridDate = (instant: string): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" })
+    .format(new Date(instant));
 /** «2 oct 2025» for an ISO date. */
 export const longDate = (date: string): string =>
   `${Number(date.slice(8, 10))} ${month(date)} ${date.slice(0, 4)}`;

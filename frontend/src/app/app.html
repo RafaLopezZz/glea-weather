@@ -1,5 +1,5 @@
 <a class="skip-link" href="#content">Saltar al contenido</a>
-<div class="notice-strip"><div class="notice-inner"><span class="demo-banner" role="note">{{ config.mode === 'mock' ? 'Datos simulados · No es un pronóstico en directo' : view() === 'estimates' ? 'Modo HTTP · Estimación retrospectiva' : 'Modo HTTP · Evaluación retrospectiva · No es un pronóstico en directo' }}</span><span class="phase-label">VISOR · FASE 01</span></div></div>
+<div class="notice-strip"><div class="notice-inner"><span class="demo-banner" role="note">{{ config.mode === 'mock' ? 'Datos simulados · No es un pronóstico en directo' : (config.mode === 'static' ? 'Instantánea diaria' : 'Modo HTTP') + (view() === 'estimates' ? ' · Estimación retrospectiva' : ' · Evaluación retrospectiva · No es un pronóstico en directo') }}</span><span class="phase-label">VISOR · FASE 01</span></div></div>
 <header class="site-header">
   <div class="identity-row">
     <a class="brand" href="./" aria-label="Glea Weather, inicio"><img src="isotipo-gleaweather.png" width="52" height="35" alt=""><span><strong>Glea Weather</strong><span>Visor de evaluación retrospectiva meteorológica</span></span></a>
@@ -35,6 +35,9 @@
         }
       }
     </section>
+    }
+    @if (snapshot(); as published) {
+      <p class="snapshot-note">Instantánea generada el {{ longDate(madridDate(published.generatedAt)) }} por el pipeline diario (run <a [href]="published.runUrl" rel="noopener">{{ published.runId }}</a>)</p>
     }
     <footer class="page-footer"><span>Glea Weather · Una estación y un horizonte. No extrapolar a otras ubicaciones o plazos.</span><span>7211B / +1 DÍA / V1</span></footer>
   </main>

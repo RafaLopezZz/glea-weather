@@ -25,9 +25,28 @@ Edit `public/config.json` before serving/building (or `dist/viewer/browser/confi
 
 Reload. The URL may also be a same-origin path such as `/api/v1`. It must include the version prefix. Use `"mode":"mock"` to restore the demo. This is public configuration, **never a place for secrets**. Configuration is fetched with `no-store`; invalid or missing configuration fails visibly, not silently into mock mode.
 
-HTTP mode uses only the three proposed reads in [`../docs/viewer/openapi-v1.json`](../docs/viewer/openapi-v1.json). Both adapters implement `ViewerData`; components never fetch API data directly. Incoming bodies are validated against the shared schemas and execution context. No automatic retries or simulated fallback occur. A failed request has an explicit manual retry action. Both predictions and evaluation are needed to load an experiment in this initial viewer.
+HTTP mode uses only the three proposed reads in [`../docs/viewer/openapi-v1.json`](../docs/viewer/openapi-v1.json). All adapters (mock, HTTP and static) implement `ViewerData`; components never fetch API data directly. Incoming bodies are validated against the shared schemas and execution context. No automatic retries or simulated fallback occur. A failed request has an explicit manual retry action. Both predictions and evaluation are needed to load an experiment in this initial viewer.
 
 Configure the future server's CORS for the viewer origin (or use a same-origin reverse proxy). There is no backend endpoint implementation, credential handling or production deployment in this phase.
+
+## Static snapshot mode
+
+`"mode":"static"` reads the same contract bodies from files, with no API server. It is the mode of the daily GitHub Pages snapshot. The files keep the layout that the Python exporter writes and `--serve` reads, under `dataBaseUrl`:
+
+| API read | File under `dataBaseUrl` |
+|---|---|
+| `/runs` | `v1/runs.json` (filtered in the browser by the query context, as the API does) |
+| `/runs/{runId}/predictions`, `/runs/{runId}/evaluation` | `v1/{runId}/{split}/{variable}/predictions.json`, `…/evaluation.json` |
+| `/estimates/latest`, `/estimates` | `v1/estimates/{variable}/latest.json`, `…/history.json` (a missing `latest.json` means no issuance) |
+| `/figures`, `/figures/{id}.{svg,png}` | `figures/index.json`, `figures/{id}.{svg,png}` |
+
+Copy `../analysis/reports/viewer/v1/` to `{dataBaseUrl}/v1/` and `../analysis/reports/figures/story/` to `{dataBaseUrl}/figures/` next to the built viewer, unchanged. Bodies are validated exactly as in HTTP mode. The configuration also names the snapshot shown in the footer («Instantánea generada el … por el pipeline diario (run …)», linked to the Actions run; the date is shown in Madrid time):
+
+```json
+{"mode":"static","dataBaseUrl":"data","snapshot":{"generatedAt":"2026-12-09T09:23:00Z","runId":"12345","runUrl":"https://github.com/RafaLopezZz/glea-weather/actions/runs/12345"}}
+```
+
+`runUrl` must be an `https:` URL. All URLs are relative to the page (`<base href="./">`), so the build works from a sub-path such as the GitHub Pages project path without rebuilding.
 
 ## Verify
 
@@ -40,7 +59,7 @@ npm run test:e2e
 
 E2E requires a local Playwright Chromium binary. If none is installed, install the browser locally with `npx playwright install chromium` (an additional download). An already installed compatible binary can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. No global CLI is required.
 
-Tests cover shared adapter types/values, invalid HTTP bodies and context, HTTP errors without fallback, empty responses, missing observations, invalid and zero comparisons, complete-partition evaluation, date/model filters, loading/retry, keyboard selection and no page-level horizontal overflow at 1440×1000 and 390×844. The E2E suite starts an actual local Node HTTP mock API and verifies all three request routes and their parameters. Test artifacts go to the OS temporary directory, not the worktree. Mobile checks use Chromium viewport/touch emulation, not real phone hardware.
+Tests cover shared adapter types/values, invalid HTTP bodies and context, HTTP errors without fallback, empty responses, missing observations, invalid and zero comparisons, complete-partition evaluation, chart window, minimap, month ticks, M1/M2 selector, paged table and linked selection, loading/retry, keyboard selection and no page-level horizontal overflow at 1440×1000 and 390×844. The E2E suite starts an actual local Node HTTP mock API and verifies all three request routes and their parameters. Mock-mode tests pin the mode by intercepting `config.json`, so they do not depend on the local copy. The `static-desktop` and `static-mobile` projects build the viewer and serve it under `/glea-weather/` with the repository's exported files in place (`tests/static-server.mjs`, port 4300), checking that every request stays under the sub-path. Test artifacts go to the OS temporary directory, not the worktree. Mobile checks use Chromium viewport/touch emulation, not real phone hardware.
 
 Build output: `dist/viewer/browser/`. Angular reports CommonJS optimization warnings for Ajv and ajv-formats; validation is retained intentionally. In development, it also warns that the supplied original isotipo is oversized for its rendered dimensions (the 499 KB original is preserved without transformation). No UI, chart, icon or font dependency is used. System fonts and SVG keep the demo self-contained.
 

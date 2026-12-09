@@ -38,7 +38,7 @@
     <aside class="card day-detail" aria-label="Detalle del día">
       <span class="eyebrow">DÍA SELECCIONADO</span>
       @if (detail(); as point) {
-        <h2>{{point.targetDate}}</h2><p>Fecha objetivo · Horizonte +1 día</p>
+        <h2>{{longDate(point.targetDate)}}</h2><p>Horizonte +1 día · datos hasta D−2</p>
         <div class="observed-value"><span>Observado</span><strong>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</strong></div>
         @for (model of visibleModels(); track model) {<div class="day-model"><div><span class="model-badge" [class]="'model-badge ' + model">{{model}}</span><strong>{{temperature(value(point, model))}}</strong></div><span>Error absoluto: {{temperature(error(point, model))}}</span></div>}
         <p class="detail-hint">Selecciona un día en el gráfico o en la tabla.</p>
@@ -58,7 +58,7 @@
     <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de predicciones, desplazable horizontalmente"><table>
       <caption class="sr-only">Predicciones {{data().context.variable}}. No disponible significa ausencia, nunca cero.</caption>
       <thead><tr><th scope="col">Fecha objetivo</th><th scope="col">Observado (°C)</th>@for (model of visibleModels(); track model) {<th scope="col">{{model}} (°C)</th><th scope="col">Error {{model}} (°C)</th>}<th scope="col">Estado</th></tr></thead>
-      <tbody>@for (point of rows(); track point.targetDate) {<tr [class.selected-row]="detail()?.targetDate === point.targetDate"><th scope="row"><button class="date-button" (click)="select(point.targetDate)" [attr.aria-pressed]="detail()?.targetDate === point.targetDate">{{point.targetDate}}</button></th><td>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</td>@for (model of visibleModels(); track model) {<td>{{temperature(value(point, model))}}</td><td class="muted">{{temperature(error(point, model))}}</td>}<td>{{status(point)}}</td></tr>}</tbody>
+      <tbody>@for (point of rows(); track point.targetDate) {<tr [class.selected-row]="detail()?.targetDate === point.targetDate"><th scope="row"><button class="date-button" (click)="select(point.targetDate)" [attr.aria-pressed]="detail()?.targetDate === point.targetDate">{{longDate(point.targetDate)}}</button></th><td>{{point.observedC === null ? 'Sin observación' : temperature(point.observedC)}}</td>@for (model of visibleModels(); track model) {<td>{{temperature(value(point, model))}}</td><td class="muted">{{temperature(error(point, model))}}</td>}<td>{{status(point)}}</td></tr>}</tbody>
     </table></div>
   </section>
 }

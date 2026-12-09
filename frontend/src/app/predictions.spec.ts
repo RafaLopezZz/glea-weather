@@ -77,6 +77,15 @@ describe('prediction window', () => {
 });
 
 describe('prediction axis and marks', () => {
+  it('places Y ticks every 5 °C around the visible values', () => {
+    const { panel } = render(series(30));
+    expect(panel.ticks()).toEqual([5, 10, 15, 20]);
+    const data = series(3);
+    data.points[0].observedC = -3.2;
+    data.points[1].observedC = 0;
+    expect(render(data).panel.ticks()).toEqual([-5, 0, 5, 10, 15]);
+  });
+
   it('labels the X axis by month as «ene 24» and thins labels on long windows', () => {
     expect(monthLabel('2024-01-01')).toBe('ene 24');
     expect(monthLabel('2025-12-01')).toBe('dic 25');
@@ -146,6 +155,15 @@ describe('prediction axis and marks', () => {
 });
 
 describe('prediction table and selection', () => {
+  it('shows the day as «d mmm aaaa» with its horizon and data cut-off, in the panel and the table', () => {
+    const { root } = render(series(40));
+    const detail = root.querySelector('.day-detail')!;
+    expect(detail.querySelector('h2')?.textContent).toBe('9 feb 2024');
+    expect(detail.textContent).toContain('Horizonte +1 día · datos hasta D−2');
+    expect([...root.querySelectorAll('tbody .date-button')].map(button => button.textContent)).toContain('9 feb 2024');
+    expect(root.querySelector('tbody .date-button')?.textContent).toBe('31 ene 2024');
+  });
+
   it('pages the whole partition in 30 rows, starting at the page of the selected day', () => {
     const { panel, component, root } = render(series(100));
     expect(panel.pageCount()).toBe(4);

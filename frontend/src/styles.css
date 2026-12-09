@@ -243,3 +243,5 @@ thead th, tbody th { font-weight: 600; }
   .table-tools label { width: 100%; }
   .pager { width: 100%; justify-content: space-between; }
 }
+.snapshot-note { margin-top: 32px; font-size: 12px; }
+.snapshot-note + .page-footer { margin-top: 12px; }
